@@ -44,8 +44,8 @@ npm run dev                  # http://localhost:3000
    (uso personal o no comercial) y copia el **API Read Access Token**.
 3. Sube este repo a GitHub e impórtalo en [vercel.com/new](https://vercel.com/new).
 4. En Vercel → *Settings → Environment Variables* añade `DATABASE_URL` y `TMDB_READ_TOKEN`.
-5. Crea las tablas una vez desde tu máquina: `DATABASE_URL="..." npx prisma db push`.
-6. Haz el deploy. Vercel te da una URL pública que luego puedes cambiar por tu propio dominio.
+5. Haz el deploy. Las tablas de la base de datos se crean solas durante el build.
+6. Listo: Vercel te da una URL pública que luego puedes cambiar por tu propio dominio.
 
 ## Sobre Letterboxd
 
