@@ -7,7 +7,7 @@ export default async function Page() {
   const ranked = rankPeople(await getUserFilms(user.id), "directors");
   return (
     <div>
-      <h1 className="font-serif text-4xl tracking-tight">Directores en tu watchlist</h1>
+      <h1 className="font-display text-3xl tracking-tight sm:text-4xl">Directores en tu watchlist</h1>
       <p className="mt-2 max-w-2xl text-muted">
         Ordenados por cuántas películas suyas tienes pendientes. Entra a cada uno para ver su filmografía completa y lo
         que te falta.

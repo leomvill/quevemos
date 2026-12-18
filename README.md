@@ -24,6 +24,10 @@ Web pública para elegir qué ver de tu **watchlist de Letterboxd**: filtra por 
 
 Next.js 16 (App Router) · PostgreSQL + Prisma · Tailwind CSS v4 · TMDB API.
 
+Diseño: tema claro/oscuro automático (sigue al sistema, con botón para fijarlo), paneles de vidrio y botones glossy
+con la paleta #07070D · #1A2740 · #0D5B8C · #BDDEF2 · #76578B. Títulos en Nunito, texto en Inter.
+En móvil la navegación pasa a una barra de pestañas inferior. Los colores viven en `app/globals.css`.
+
 ## Correr en local
 
 ```bash

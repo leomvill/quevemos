@@ -37,20 +37,20 @@ export default function Roulette({ films }: { films: FilmCard[] }) {
     if (!pool.length || spinning) return;
     setSpinning(true);
     let i = 0;
-    const steps = 18;
+    const steps = 14;
     const tick = () => {
       setCurrent(pool[Math.floor(Math.random() * pool.length)]);
       i++;
-      if (i < steps) timer.current = setTimeout(tick, 40 + i * i * 1.6);
+      if (i < steps) timer.current = setTimeout(tick, 35 + i * i * 1.2);
       else setSpinning(false);
     };
     tick();
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div>
-        <div className="flex flex-wrap gap-2">
+        <div className="chip-row">
           {PRESETS.map((p) => (
             <button key={p.id} className="chip" data-on={p.id === preset.id} onClick={() => { setPreset(p); setCurrent(null); }}>
               {p.label} <span className="opacity-60">{p.hint}</span>
@@ -63,7 +63,7 @@ export default function Roulette({ films }: { films: FilmCard[] }) {
         </button>
         {current && !spinning && (
           <div className="mt-8">
-            <h2 className="font-serif text-4xl leading-tight">{current.title}</h2>
+            <h2 className="font-display text-3xl leading-tight sm:text-4xl">{current.title}</h2>
             <p className="mt-1 text-muted">
               {current.year} · {fmtRuntime(current.runtime)} · {current.directors.map((d) => d.name).join(", ")}
             </p>
@@ -77,9 +77,9 @@ export default function Roulette({ films }: { films: FilmCard[] }) {
           </div>
         )}
       </div>
-      <div className={`transition ${spinning ? "scale-95 blur-[1px]" : ""}`}>
-        {current ? <Poster film={current} size="w500" /> : (
-          <div className="flex aspect-[2/3] items-center justify-center rounded-xl border border-dashed border-line text-6xl">🎬</div>
+      <div className={`order-first mx-auto w-44 transition-transform duration-200 sm:w-64 lg:order-none lg:w-full ${spinning ? "scale-95" : ""}`}>
+        {current ? <Poster key={current.id} film={current} size="w500" eager /> : (
+          <div className="glass flex aspect-[2/3] items-center justify-center rounded-3xl text-6xl">🎬</div>
         )}
       </div>
     </div>

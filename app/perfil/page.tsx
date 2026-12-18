@@ -14,16 +14,16 @@ export default async function Page() {
   ]);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="font-serif text-4xl tracking-tight">Tu cuenta</h1>
+      <h1 className="font-display text-3xl tracking-tight sm:text-4xl">Tu cuenta</h1>
       <ProfileForm name={user.name ?? ""} letterboxd={user.letterboxdUsername ?? ""} region={user.region} />
 
       <div className="card space-y-3 p-5">
-        <h2 className="font-serif text-2xl">Sincronización</h2>
+        <h2 className="font-display text-2xl">Sincronización</h2>
         <p className="text-sm text-muted">
           {total} películas en tu watchlist.{" "}
           {user.lastSyncedAt ? `Última lectura: ${user.lastSyncedAt.toLocaleString("es")}.` : "Aún no se ha sincronizado."}
         </p>
-        {user.lastSyncError && <p className="text-sm text-rose">Último error: {user.lastSyncError}</p>}
+        {user.lastSyncError && <p className="text-sm text-danger">Último error: {user.lastSyncError}</p>}
         <div className="flex flex-wrap gap-2">
           {user.letterboxdUsername && <SyncNowButton />}
           {failed.length > 0 && (
@@ -47,7 +47,7 @@ export default async function Page() {
       <CsvImport />
 
       <form action={logout}>
-        <button className="text-sm text-rose underline">Cerrar sesión</button>
+        <button className="text-sm text-danger underline">Cerrar sesión</button>
       </form>
       <p className="text-xs text-muted">Correo: {user.email}</p>
     </div>

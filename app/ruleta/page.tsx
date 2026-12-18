@@ -7,7 +7,7 @@ export default async function Page() {
   const films = await getUserFilms(user.id);
   return (
     <div>
-      <h1 className="mb-2 font-serif text-4xl tracking-tight">La ruleta</h1>
+      <h1 className="mb-2 font-display text-3xl tracking-tight sm:text-4xl">La ruleta</h1>
       <p className="mb-6 text-muted">Cuando no quieres decidir. Elige un modo y deja que el azar trabaje.</p>
       <Roulette films={films} />
     </div>

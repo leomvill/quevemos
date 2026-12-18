@@ -7,7 +7,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : register, undefined);
   return (
     <form action={action} className="card mx-auto mt-10 max-w-md space-y-4 p-6">
-      <h1 className="font-serif text-3xl">{mode === "login" ? "Entrar" : "Crear cuenta"}</h1>
+      <h1 className="font-display text-3xl">{mode === "login" ? "Entrar" : "Crear cuenta"}</h1>
       {mode === "register" && (
         <div>
           <label className="label" htmlFor="name">Nombre</label>
@@ -37,15 +37,15 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           <p className="mt-1 text-xs text-muted">Tu watchlist debe ser pública. Puedes cambiarlo luego.</p>
         </div>
       )}
-      {state?.error && <p className="text-sm text-rose">{state.error}</p>}
+      {state?.error && <p className="text-sm text-danger">{state.error}</p>}
       <button className="btn w-full" disabled={pending}>
         {pending ? "…" : mode === "login" ? "Entrar" : "Crear cuenta"}
       </button>
       <p className="text-center text-sm text-muted">
         {mode === "login" ? (
-          <>¿No tienes cuenta? <Link className="text-amber underline" href="/registro">Créala</Link></>
+          <>¿No tienes cuenta? <Link className="text-accent underline" href="/registro">Créala</Link></>
         ) : (
-          <>¿Ya tienes cuenta? <Link className="text-amber underline" href="/login">Entra</Link></>
+          <>¿Ya tienes cuenta? <Link className="text-accent underline" href="/login">Entra</Link></>
         )}
       </p>
       <p className="text-center text-xs text-muted">La sesión queda abierta en este dispositivo hasta que salgas.</p>

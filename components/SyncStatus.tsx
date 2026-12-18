@@ -66,7 +66,7 @@ export default function SyncStatus({ hasUsername, username, lastSyncedAt, lastEr
 
   if (!hasUsername)
     return (
-      <Link href="/perfil" className="text-xs text-amber underline">
+      <Link href="/perfil" className="glass flex h-9 items-center rounded-full px-3 text-xs text-accent">
         Vincula tu Letterboxd
       </Link>
     );
@@ -76,17 +76,20 @@ export default function SyncStatus({ hasUsername, username, lastSyncedAt, lastEr
     <button
       onClick={() => run(true)}
       title={msg || `Watchlist de @${username}. Última sincronización: ${ago}. Clic para sincronizar ahora.`}
-      className="flex items-center gap-2 text-xs text-muted hover:text-paper"
+      className="glass flex h-9 items-center gap-2 rounded-full px-3 text-xs text-muted transition hover:text-fg"
     >
       <span
         className={`h-2 w-2 rounded-full ${
-          state === "error" ? "bg-rose" : state === "idle" ? "bg-teal" : "animate-pulse bg-amber"
+          state === "error" ? "bg-danger" : state === "idle" ? "bg-ok" : "animate-pulse bg-accent"
         }`}
       />
-      {state === "syncing" && "Leyendo Letterboxd…"}
-      {state === "enriching" && `Completando datos… faltan ${remaining}`}
-      {state === "idle" && `@${username} · ${ago}`}
-      {state === "error" && <span className="max-w-56 truncate">Error de sincronización</span>}
+      <span className="hidden max-w-56 truncate lg:inline">
+        {state === "syncing" && "Leyendo Letterboxd…"}
+        {state === "enriching" && `Completando datos… faltan ${remaining}`}
+        {state === "idle" && `@${username} · ${ago}`}
+        {state === "error" && "Error de sincronización"}
+      </span>
+      {state === "enriching" && <span className="tabular-nums lg:hidden">{remaining}</span>}
     </button>
   );
 }

@@ -23,23 +23,25 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
   return (
     <div>
       {film.backdropPath && (
-        <div className="-mx-4 -mt-6 mb-[-8rem] h-80 overflow-hidden sm:-mx-6">
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${IMG}/w1280${film.backdropPath}`} alt="" className="h-full w-full object-cover opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+          <img src={`${IMG}/w1280${film.backdropPath}`} alt="" className="h-full w-full object-cover opacity-45 [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" />
         </div>
       )}
-      <div className="relative grid gap-8 md:grid-cols-[260px_1fr]">
-        <Poster film={film} size="w500" />
+      <div className="relative grid grid-cols-1 gap-8 pt-6 md:grid-cols-[260px_minmax(0,1fr)] md:pt-24">
+        <div className="mx-auto w-48 sm:w-56 md:w-auto">
+          <Poster film={film} size="w500" />
+        </div>
         <div>
-          <h1 className="font-serif text-5xl leading-tight tracking-tight">{film.title}</h1>
-          {film.originalTitle && film.originalTitle !== film.title && <p className="text-muted italic">{film.originalTitle}</p>}
+          <h1 className="font-display text-4xl leading-tight tracking-tight sm:text-5xl">{film.title}</h1>
+          {film.originalTitle && film.originalTitle !== film.title && <p className="text-muted">{film.originalTitle}</p>}
           <p className="mt-2 text-muted">
             {film.year} · {fmtRuntime(film.runtime)}
             {film.voteAverage ? ` · ★ ${film.voteAverage.toFixed(1)} TMDB` : ""}
           </p>
-          {film.tagline && <p className="mt-4 font-serif text-xl italic text-amber">“{film.tagline}”</p>}
+          {film.tagline && <p className="mt-4 font-display text-xl text-accent">“{film.tagline}”</p>}
           {film.overview && <p className="mt-4 max-w-3xl leading-relaxed">{film.overview}</p>}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 chip-row">
             {film.moods.map((m) => (
               <Link key={m} href={`/?mood=${m}`} className="chip">{moodById[m]?.emoji} {moodById[m]?.label}</Link>
             ))}
@@ -53,7 +55,7 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
                 <dt className="label">{role}</dt>
                 <dd className="flex flex-wrap gap-x-3">
                   {p.map((x) => (
-                    <Link key={x.id} href={`/persona/${x.id}`} className="hover:text-amber">{x.name}</Link>
+                    <Link key={x.id} href={`/persona/${x.id}`} className="hover:text-accent">{x.name}</Link>
                   ))}
                 </dd>
               </div>
@@ -64,7 +66,7 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
               <p className="label">Reparto</p>
               <p className="text-sm text-muted">
                 {people(film.cast).map((c, i) => (
-                  <span key={c.id}>{i > 0 && " · "}<Link href={`/persona/${c.id}`} className="hover:text-paper">{c.name}</Link></span>
+                  <span key={c.id}>{i > 0 && " · "}<Link href={`/persona/${c.id}`} className="hover:text-fg">{c.name}</Link></span>
                 ))}
               </p>
             </div>
@@ -79,7 +81,7 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
                       <span className="w-24 text-muted">{{ flatrate: "Suscripción", rent: "Alquiler", buy: "Compra" }[k]}</span>
                       {providers[k]!.map((p) => (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img key={p.provider_name} title={p.provider_name} alt={p.provider_name} src={`${IMG}/w92${p.logo_path}`} className="h-8 w-8 rounded-md" />
+                        <img key={p.provider_name} title={p.provider_name} alt={p.provider_name} src={`${IMG}/w92${p.logo_path}`} className="h-9 w-9 rounded-xl shadow" />
                       ))}
                     </div>
                   ) : null,
@@ -94,7 +96,7 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
             {film.lbSlug && <a className="btn-ghost" target="_blank" rel="noreferrer" href={`https://letterboxd.com/film/${film.lbSlug}/`}>Letterboxd ↗</a>}
             {film.tmdbId && <a className="btn-ghost" target="_blank" rel="noreferrer" href={`https://www.themoviedb.org/movie/${film.tmdbId}`}>TMDB ↗</a>}
           </div>
-          {film.enrichError && <p className="mt-4 text-sm text-rose">Datos incompletos: {film.enrichError}</p>}
+          {film.enrichError && <p className="mt-4 text-sm text-danger">Datos incompletos: {film.enrichError}</p>}
         </div>
       </div>
     </div>

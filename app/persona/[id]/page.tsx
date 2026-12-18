@@ -45,8 +45,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
   return (
     <div>
-      <div className="grid gap-8 md:grid-cols-[220px_1fr]">
-        <div className="aspect-[2/3] overflow-hidden rounded-xl border border-line bg-panel">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="mx-auto aspect-[2/3] w-40 overflow-hidden rounded-3xl border border-line bg-surface-2 shadow-xl sm:w-52 md:w-auto">
           {person.profile_path && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`${IMG}/h632${person.profile_path}`} alt={person.name} className="h-full w-full object-cover" />
@@ -54,7 +54,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         </div>
         <div>
           <p className="label">{ROLE[person.known_for_department] ?? person.known_for_department}</p>
-          <h1 className="font-serif text-5xl tracking-tight">{person.name}</h1>
+          <h1 className="font-display text-4xl tracking-tight sm:text-5xl">{person.name}</h1>
           <p className="mt-1 text-muted">
             {person.birthday?.slice(0, 4)}
             {person.deathday ? `–${person.deathday.slice(0, 4)}` : ""}
@@ -65,7 +65,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             {asDp.length > 0 && <Link className="btn py-1.5 text-sm" href={`/?dp=${id}`}>Ver las {asDp.length} que fotografió en mi watchlist</Link>}
             <a className="btn-ghost py-1.5 text-sm" target="_blank" rel="noreferrer" href={`https://www.themoviedb.org/person/${id}`}>TMDB ↗</a>
           </div>
-          {bio && <p className="mt-6 max-w-3xl whitespace-pre-line leading-relaxed text-paper/90">{bio}</p>}
+          {bio && <p className="mt-6 max-w-3xl whitespace-pre-line leading-relaxed text-fg/90">{bio}</p>}
         </div>
       </div>
 
@@ -93,8 +93,8 @@ function isCredited(person: any, tmdbId: number) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-12">
-      <h2 className="mb-4 font-serif text-2xl">{title}</h2>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9">{children}</div>
+      <h2 className="mb-4 font-display text-2xl">{title}</h2>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4 md:grid-cols-6 lg:grid-cols-8">{children}</div>
     </section>
   );
 }
@@ -108,14 +108,14 @@ function Filmography({ title, credits, mine }: { title: string; credits: any[]; 
         return (
           <div key={c.id + (c.job ?? "")} className={m ? "" : "opacity-60 hover:opacity-100"}>
             {m ? (
-              <Poster film={film} href={`/pelicula/${m.id}`} size="w185" className="ring-2 ring-amber" />
+              <Poster film={film} href={`/pelicula/${m.id}`} size="w185" className="ring-2 ring-accent" />
             ) : (
               <a href={`https://www.themoviedb.org/movie/${c.id}`} target="_blank" rel="noreferrer">
                 <Poster film={film} size="w185" />
               </a>
             )}
             <div className="mt-1 truncate text-xs text-muted" title={c.title}>
-              {m && <span className="text-amber">● </span>}
+              {m && <span className="text-accent">● </span>}
               {c.title} {film.year ? `(${film.year})` : ""}
             </div>
           </div>

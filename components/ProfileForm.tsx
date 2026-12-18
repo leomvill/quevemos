@@ -13,7 +13,7 @@ export function ProfileForm({ name, letterboxd, region }: { name: string; letter
   }, [state]);
   return (
     <form action={action} className="card space-y-4 p-5">
-      <h2 className="font-serif text-2xl">Perfil</h2>
+      <h2 className="font-display text-2xl">Perfil</h2>
       <div>
         <label className="label" htmlFor="name">Nombre</label>
         <input className="input" id="name" name="name" defaultValue={name} />
@@ -34,8 +34,8 @@ export function ProfileForm({ name, letterboxd, region }: { name: string; letter
           {REGIONS.map((r) => <option key={r} value={r}>{regionName.of(r)}</option>)}
         </select>
       </div>
-      {state?.error && <p className="text-sm text-rose">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-teal">{state.ok}</p>}
+      {state?.error && <p className="text-sm text-danger">{state.error}</p>}
+      {state?.ok && <p className="text-sm text-ok">{state.ok}</p>}
       <button className="btn" disabled={pending}>{pending ? "Guardando…" : "Guardar"}</button>
     </form>
   );
@@ -63,15 +63,15 @@ export function CsvImport() {
   }
   return (
     <div className="card space-y-3 p-5">
-      <h2 className="font-serif text-2xl">Importar CSV (alternativa)</h2>
+      <h2 className="font-display text-2xl">Importar CSV (alternativa)</h2>
       <p className="text-sm text-muted">
         Si tu watchlist es privada o Letterboxd bloquea la lectura automática: en Letterboxd ve a{" "}
         <em>Settings → Data → Export your data</em>, descomprime el ZIP y sube aquí <code>watchlist.csv</code>.
         Reemplaza tu watchlist actual en esta web.
       </p>
-      <input type="file" accept=".csv,text/csv" onChange={onChange} disabled={busy} className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-amber file:px-3 file:py-1.5 file:text-ink" />
-      {msg.error && <p className="text-sm text-rose">{msg.error}</p>}
-      {msg.ok && <p className="text-sm text-teal">{msg.ok}</p>}
+      <input type="file" accept=".csv,text/csv" onChange={onChange} disabled={busy} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-1.5 file:font-semibold file:text-white" />
+      {msg.error && <p className="text-sm text-danger">{msg.error}</p>}
+      {msg.ok && <p className="text-sm text-ok">{msg.ok}</p>}
     </div>
   );
 }
