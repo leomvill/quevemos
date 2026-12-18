@@ -1,0 +1,148 @@
+import "server-only";
+
+const BASE = process.env.TMDB_API_BASE || "https://api.themoviedb.org/3";
+export const IMG = "https://image.tmdb.org/t/p";
+
+export function tmdbConfigured() {
+  return Boolean(process.env.TMDB_READ_TOKEN || process.env.TMDB_API_KEY);
+}
+
+type Opts = { revalidate?: number | false; params?: Record<string, string | number | undefined> };
+
+export async function tmdb<T = any>(path: string, { revalidate = 60 * 60 * 24, params = {} }: Opts = {}): Promise<T> {
+  const url = new URL(BASE + path);
+  for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, String(v));
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (process.env.TMDB_READ_TOKEN) headers.authorization = `Bearer ${process.env.TMDB_READ_TOKEN}`;
+  else if (process.env.TMDB_API_KEY) url.searchParams.set("api_key", process.env.TMDB_API_KEY);
+  else throw new Error("Falta configurar TMDB_READ_TOKEN o TMDB_API_KEY");
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(url, {
+      headers,
+      ...(revalidate === false ? { cache: "no-store" as const } : { next: { revalidate } }),
+    });
+    if (res.status === 429) {
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      continue;
+    }
+    if (!res.ok) throw new Error(`TMDB ${res.status} en ${path}`);
+    return res.json() as Promise<T>;
+  }
+  throw new Error("TMDB: demasiadas peticiones");
+}
+
+export type Credit = { id: number; name: string; profile_path?: string | null };
+
+export type FilmMeta = {
+  tmdbId: number;
+  title: string;
+  originalTitle: string | null;
+  year: number | null;
+  runtime: number | null;
+  posterPath: string | null;
+  backdropPath: string | null;
+  overview: string | null;
+  tagline: string | null;
+  genres: string[];
+  keywords: string[];
+  countries: string[];
+  languages: string[];
+  voteAverage: number | null;
+  popularity: number | null;
+  directors: Credit[];
+  cinematographers: Credit[];
+  composers: Credit[];
+  writers: Credit[];
+  editors: Credit[];
+  cast: (Credit & { character?: string })[];
+};
+
+const pick = (crew: any[], jobs: string[]) => {
+  const seen = new Set<number>();
+  return crew
+    .filter((c) => jobs.includes(c.job) && !seen.has(c.id) && seen.add(c.id))
+    .map((c) => ({ id: c.id, name: c.name, profile_path: c.profile_path ?? null }));
+};
+
+export async function getMovieMeta(tmdbId: number): Promise<FilmMeta> {
+  const m = await tmdb<any>(`/movie/${tmdbId}`, {
+    params: { language: "es-ES", append_to_response: "credits,keywords" },
+    revalidate: false,
+  });
+  const crew: any[] = m.credits?.crew ?? [];
+  return {
+    tmdbId: m.id,
+    title: m.title || m.original_title,
+    originalTitle: m.original_title ?? null,
+    year: m.release_date ? Number(m.release_date.slice(0, 4)) : null,
+    runtime: m.runtime || null,
+    posterPath: m.poster_path ?? null,
+    backdropPath: m.backdrop_path ?? null,
+    overview: m.overview || null,
+    tagline: m.tagline || null,
+    genres: (m.genres ?? []).map((g: any) => g.name),
+    keywords: (m.keywords?.keywords ?? []).map((k: any) => k.name),
+    countries: (m.production_countries ?? []).map((c: any) => c.iso_3166_1),
+    languages: m.original_language ? [m.original_language] : [],
+    voteAverage: m.vote_count > 20 ? m.vote_average : null,
+    popularity: m.popularity ?? null,
+    directors: pick(crew, ["Director"]),
+    cinematographers: pick(crew, ["Director of Photography", "Cinematography"]),
+    composers: pick(crew, ["Original Music Composer", "Music"]),
+    writers: pick(crew, ["Screenplay", "Writer", "Novel"]).slice(0, 6),
+    editors: pick(crew, ["Editor"]),
+    cast: (m.credits?.cast ?? []).slice(0, 10).map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      character: c.character,
+      profile_path: c.profile_path ?? null,
+    })),
+  };
+}
+
+export async function searchMovie(title: string, year?: number | null): Promise<number | null> {
+  const r = await tmdb<any>("/search/movie", {
+    params: { query: title, year: year ?? undefined, include_adult: "false" },
+    revalidate: false,
+  });
+  if (r.results?.length) return r.results[0].id;
+  if (year) {
+    // A veces el año difiere en ±1 entre Letterboxd y TMDB
+    const r2 = await tmdb<any>("/search/movie", { params: { query: title }, revalidate: false });
+    const close = (r2.results ?? []).find((x: any) => Math.abs(Number(x.release_date?.slice(0, 4)) - year) <= 1);
+    return close?.id ?? null;
+  }
+  return null;
+}
+
+export async function getWatchProviders(tmdbId: number, region: string) {
+  try {
+    const r = await tmdb<any>(`/movie/${tmdbId}/watch/providers`, { revalidate: 60 * 60 * 12 });
+    return (r.results?.[region] ?? null) as null | {
+      link: string;
+      flatrate?: { provider_name: string; logo_path: string }[];
+      rent?: { provider_name: string; logo_path: string }[];
+      buy?: { provider_name: string; logo_path: string }[];
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getPerson(id: number) {
+  return tmdb<any>(`/person/${id}`, {
+    params: { language: "es-ES", append_to_response: "movie_credits" },
+  });
+}
+
+export async function getPersonEnglishBio(id: number): Promise<string> {
+  const p = await tmdb<any>(`/person/${id}`, { params: { language: "en-US" } });
+  return p.biography ?? "";
+}
+
+export async function findPersonByName(name: string): Promise<{ id: number; profile_path: string | null } | null> {
+  const r = await tmdb<any>("/search/person", { params: { query: name }, revalidate: 60 * 60 * 24 * 7 });
+  const p = r.results?.[0];
+  return p ? { id: p.id, profile_path: p.profile_path ?? null } : null;
+}

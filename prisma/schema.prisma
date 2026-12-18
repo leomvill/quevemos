@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String          @id @default(cuid())
+  email              String          @unique
+  name               String?
+  passwordHash       String
+  letterboxdUsername String?
+  region             String          @default("EC")
+  lastSyncedAt       DateTime?
+  lastSyncError      String?
+  createdAt          DateTime        @default(now())
+  sessions           Session[]
+  watchlist          WatchlistItem[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Película compartida entre usuarios: se enriquece una sola vez con TMDB.
+model Film {
+  id              Int             @id @default(autoincrement())
+  /// slug de Letterboxd, o "t:<titulo>:<año>" si vino de un CSV sin slug
+  key             String          @unique
+  lbSlug          String?
+  tmdbId          Int?            @unique
+  title           String
+  originalTitle   String?
+  year            Int?
+  runtime         Int?
+  posterPath      String?
+  backdropPath    String?
+  overview        String?
+  tagline         String?
+  genres          String[]
+  keywords        String[]
+  moods           String[]
+  countries       String[]
+  languages       String[]
+  voteAverage     Float?
+  popularity      Float?
+  /// [{id, name}]
+  directors       Json            @default("[]")
+  cinematographers Json           @default("[]")
+  composers       Json            @default("[]")
+  writers         Json            @default("[]")
+  editors         Json            @default("[]")
+  cast            Json            @default("[]")
+  enrichedAt      DateTime?
+  enrichError     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  watchlistItems  WatchlistItem[]
+}
+
+model WatchlistItem {
+  userId  String
+  filmId  Int
+  addedAt DateTime @default(now())
+  /// posición en la watchlist de Letterboxd (0 = más reciente)
+  position Int     @default(0)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  film    Film     @relation(fields: [filmId], references: [id], onDelete: Cascade)
+
+  @@id([userId, filmId])
+  @@index([filmId])
+}
