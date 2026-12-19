@@ -19,13 +19,15 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const user = await requireUser();
   const id = Number((await params).id);
   if (!id || !tmdbConfigured()) notFound();
-  const [person, films] = await Promise.all([getPerson(id).catch(() => null), getUserFilms(user.id)]);
+  const [person, films] = await Promise.all([getPerson(id).catch(() => null), getUserFilms(user)]);
   if (!person) notFound();
   const bio = person.biography || (await getPersonEnglishBio(id).catch(() => ""));
 
   const mineByTmdb = new Map(films.filter((f) => f.tmdbId).map((f) => [f.tmdbId!, f]));
   const asDirector = films.filter((f) => f.directors.some((d) => d.id === id));
   const asDp = films.filter((f) => f.cinematographers.some((d) => d.id === id));
+  const asActor = films.filter((f) => f.cast.some((d) => d.id === id));
+  const asWriter = films.filter((f) => f.writers.some((d) => d.id === id));
   const inWatchlist = films.filter(
     (f) => asDirector.includes(f) || asDp.includes(f) || (f.tmdbId && isCredited(person, f.tmdbId)),
   );
@@ -39,6 +41,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   };
   const directed = section(["Director"]);
   const shot = section(["Director of Photography", "Cinematography"]);
+  const wrote = section(["Screenplay", "Writer", "Novel"]);
   const acted = (person.movie_credits?.cast ?? [])
     .sort((a: any, b: any) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .slice(0, 24);
@@ -63,6 +66,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           <div className="mt-4 flex flex-wrap gap-2">
             {asDirector.length > 0 && <Link className="btn py-1.5 text-sm" href={`/?director=${id}`}>Ver sus {asDirector.length} películas de mi watchlist</Link>}
             {asDp.length > 0 && <Link className="btn py-1.5 text-sm" href={`/?dp=${id}`}>Ver las {asDp.length} que fotografió en mi watchlist</Link>}
+            {asActor.length > 0 && <Link className="btn py-1.5 text-sm" href={`/?actor=${id}`}>Ver sus {asActor.length} actuaciones en mi watchlist</Link>}
+            {asWriter.length > 0 && <Link className="btn py-1.5 text-sm" href={`/?guion=${id}`}>Ver los {asWriter.length} guiones en mi watchlist</Link>}
             <a className="btn-ghost py-1.5 text-sm" target="_blank" rel="noreferrer" href={`https://www.themoviedb.org/person/${id}`}>TMDB ↗</a>
           </div>
           {bio && <p className="mt-6 max-w-3xl whitespace-pre-line leading-relaxed text-fg/90">{bio}</p>}
@@ -78,6 +83,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       )}
       {shot.length > 0 && <Filmography title="Como director/a de fotografía" credits={shot} mine={mineByTmdb} />}
       {directed.length > 0 && <Filmography title="Como director/a" credits={directed} mine={mineByTmdb} />}
+      {wrote.length > 0 && person.known_for_department === "Writing" && (
+        <Filmography title="Como guionista" credits={wrote} mine={mineByTmdb} />
+      )}
       {acted.length > 0 && person.known_for_department === "Acting" && (
         <Filmography title="Como intérprete (más conocidas)" credits={acted} mine={mineByTmdb} />
       )}

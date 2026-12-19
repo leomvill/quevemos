@@ -51,14 +51,36 @@ export function parsePosterGrid(html: string): { films: LbFilm[]; hasNext: boole
 }
 
 export async function fetchWatchlist(username: string, maxPages = 150): Promise<LbFilm[]> {
-  const user = username.trim().toLowerCase();
-  if (!/^[a-z0-9_]+$/.test(user)) throw new LetterboxdError("Nombre de usuario de Letterboxd inválido");
+  return fetchGrid(username, "watchlist", maxPages, (user) => `No existe el usuario "${user}" en Letterboxd`);
+}
+
+/** Convierte un nombre de lista ("Party de viernes") o su URL en el slug que usa Letterboxd. */
+export function listSlug(nameOrUrl: string) {
+  const fromUrl = nameOrUrl.match(/letterboxd\.com\/[^/]+\/list\/([^/?#]+)/)?.[1];
+  if (fromUrl) return fromUrl.toLowerCase();
+  return nameOrUrl
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Películas de una lista pública: letterboxd.com/<usuario>/list/<slug>/ */
+export async function fetchList(username: string, slug: string, maxPages = 60): Promise<LbFilm[]> {
+  return fetchGrid(username, `list/${slug}`, maxPages, (user) => `@${user} no tiene una lista pública llamada "${slug}"`);
+}
+
+async function fetchGrid(username: string, path: string, maxPages: number, notFound: (user: string) => string): Promise<LbFilm[]> {
+  const user = username.trim().toLowerCase().replace(/^@/, "");
+  if (!/^[a-z0-9_]+$/.test(user)) throw new LetterboxdError(`Usuario de Letterboxd inválido: "${username}"`);
   const all: LbFilm[] = [];
   const seen = new Set<string>();
   for (let page = 1; page <= maxPages; page++) {
-    const url = `${LB}/${user}/watchlist/${page > 1 ? `page/${page}/` : ""}`;
+    const url = `${LB}/${user}/${path}/${page > 1 ? `page/${page}/` : ""}`;
     const res = await get(url);
-    if (res.status === 404) throw new LetterboxdError(`No existe el usuario "${user}" en Letterboxd`);
+    if (res.status === 404) throw new LetterboxdError(notFound(user));
     if (res.status === 403 || res.status === 429 || res.status === 503)
       throw new LetterboxdError(
         `Letterboxd bloqueó la consulta (HTTP ${res.status}). Prueba más tarde o importa tu watchlist en CSV.`,
@@ -66,7 +88,7 @@ export async function fetchWatchlist(username: string, maxPages = 150): Promise<
     if (!res.ok) throw new LetterboxdError(`Letterboxd respondió HTTP ${res.status}`);
     const html = await res.text();
     if (page === 1 && /watchlist is private|is private/i.test(html) && !/data-(film|item)-slug/.test(html))
-      throw new LetterboxdError("La watchlist de este usuario es privada. Hazla pública en Letterboxd → Settings → Privacy.");
+      throw new LetterboxdError(`La watchlist de @${user} es privada (Letterboxd → Settings → Privacy).`);
     const { films, hasNext } = parsePosterGrid(html);
     for (const f of films) if (!seen.has(f.slug)) (seen.add(f.slug), all.push(f));
     if (!films.length || !hasNext) break;

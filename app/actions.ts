@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { parseMembers } from "@/lib/party";
+import { listSlug } from "@/lib/letterboxd";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -81,4 +83,59 @@ export async function retryFailed() {
     data: { enrichError: null, enrichedAt: null },
   });
   revalidatePath("/", "layout");
+}
+
+const serviceSchema = z
+  .array(z.object({ id: z.number().int().positive(), name: z.string().max(80), logo: z.string().max(200) }))
+  .max(60);
+
+export async function saveServices(services: unknown): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = serviceSchema.safeParse(services);
+  if (!parsed.success) return { error: "Selección inválida" };
+  await prisma.user.update({ where: { id: user.id }, data: { services: parsed.data } });
+  revalidatePath("/", "layout");
+  return { ok: "Plataformas guardadas" };
+}
+
+// ---------- Party ----------
+
+function readPartyForm(form: FormData, ownUsername: string | null) {
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  const mode = form.get("mode") === "lista" ? "lista" : "watchlists";
+  const members = parseMembers(String(form.get("members") ?? ""));
+  if (form.get("includeMe") === "on" && ownUsername && !members.includes(ownUsername)) members.unshift(ownUsername);
+  const listName = String(form.get("listName") ?? "").trim();
+  const slug = mode === "lista" ? listSlug(listName || name) : null;
+  if (!name) return { error: "Ponle un nombre a la party" };
+  if (members.length < 2) return { error: "Agrega al menos dos usuarios de Letterboxd (contándote)" };
+  if (members.length > 12) return { error: "Máximo 12 personas por party" };
+  if (mode === "lista" && !slug) return { error: "Escribe el nombre de la lista compartida" };
+  return { data: { name, mode, members, listSlug: slug } };
+}
+
+export async function createParty(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const r = readPartyForm(form, user.letterboxdUsername);
+  if (r.error) return { error: r.error };
+  const party = await prisma.party.create({ data: { ...r.data!, ownerId: user.id } });
+  redirect(`/party/${party.id}`);
+}
+
+export async function updateParty(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const id = String(form.get("id"));
+  const party = await prisma.party.findUnique({ where: { id } });
+  if (!party || party.ownerId !== user.id) return { error: "No puedes editar esta party" };
+  const r = readPartyForm(form, user.letterboxdUsername);
+  if (r.error) return { error: r.error };
+  await prisma.party.update({ where: { id }, data: { ...r.data!, lastSyncedAt: null } });
+  revalidatePath(`/party/${id}`);
+  return { ok: "Guardado. Actualizando…" };
+}
+
+export async function deleteParty(form: FormData) {
+  const user = await requireUser();
+  await prisma.party.deleteMany({ where: { id: String(form.get("id")), ownerId: user.id } });
+  redirect("/party");
 }

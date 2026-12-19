@@ -5,13 +5,17 @@ import { requireUser } from "@/lib/auth";
 import { getWatchProviders, IMG } from "@/lib/tmdb";
 import { moodById } from "@/lib/moods";
 import Poster, { fmtRuntime } from "@/components/Poster";
-import type { Person } from "@/lib/films";
+import type { Person, Service } from "@/lib/films";
+import type { Award } from "@/lib/awards";
+import { awardEmoji } from "@/lib/awardFamilies";
 
 export default async function FilmPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const film = await prisma.film.findUnique({ where: { id: Number((await params).id) || 0 } });
   if (!film) notFound();
   const providers = film.tmdbId ? await getWatchProviders(film.tmdbId, user.region) : null;
+  const myServices = ((user.services as Service[]) ?? []).map((x) => x.name);
+  const awards = ((film.awards as Award[]) ?? []).slice().sort((x, y) => Number(y.won) - Number(x.won));
   const people = (j: unknown) => (j as Person[]) ?? [];
   const crew: [string, Person[]][] = [
     ["Dirección", people(film.directors)],
@@ -79,10 +83,15 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
                   providers[k]?.length ? (
                     <div key={k} className="flex flex-wrap items-center gap-2">
                       <span className="w-24 text-muted">{{ flatrate: "Suscripción", rent: "Alquiler", buy: "Compra" }[k]}</span>
-                      {providers[k]!.map((p) => (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img key={p.provider_name} title={p.provider_name} alt={p.provider_name} src={`${IMG}/w92${p.logo_path}`} className="h-9 w-9 rounded-xl shadow" />
-                      ))}
+                      {providers[k]!.map((p) => {
+                        const mine = myServices.includes(p.provider_name);
+                        return (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img key={p.provider_name} title={mine ? `${p.provider_name} · la tienes` : p.provider_name} alt={p.provider_name}
+                            src={`${IMG}/w92${p.logo_path}`}
+                            className={`h-9 w-9 rounded-xl shadow ${mine ? "ring-2 ring-ok ring-offset-2 ring-offset-[var(--canvas)]" : myServices.length ? "opacity-50" : ""}`} />
+                        );
+                      })}
                     </div>
                   ) : null,
                 )}
@@ -96,6 +105,18 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
             {film.lbSlug && <a className="btn-ghost" target="_blank" rel="noreferrer" href={`https://letterboxd.com/film/${film.lbSlug}/`}>Letterboxd ↗</a>}
             {film.tmdbId && <a className="btn-ghost" target="_blank" rel="noreferrer" href={`https://www.themoviedb.org/movie/${film.tmdbId}`}>TMDB ↗</a>}
           </div>
+          {awards.length > 0 && (
+            <div className="card mt-6 p-4">
+              <p className="label">Premios y nominaciones</p>
+              <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                {awards.map((a) => (
+                  <li key={a.family + a.label} className={a.won ? "font-semibold" : "text-muted"}>
+                    {awardEmoji[a.family]} {a.family}: {a.label} {a.won ? "· ganó" : "· nominada"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {film.enrichError && <p className="mt-4 text-sm text-danger">Datos incompletos: {film.enrichError}</p>}
         </div>
       </div>

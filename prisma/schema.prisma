@@ -16,9 +16,12 @@ model User {
   region             String          @default("EC")
   lastSyncedAt       DateTime?
   lastSyncError      String?
+  /// Plataformas que tiene el usuario: [{id, name, logo}] (ids de proveedor de TMDB)
+  services           Json            @default("[]")
   createdAt          DateTime        @default(now())
   sessions           Session[]
   watchlist          WatchlistItem[]
+  parties            Party[]
 }
 
 model Session {
@@ -61,11 +64,18 @@ model Film {
   writers         Json            @default("[]")
   editors         Json            @default("[]")
   cast            Json            @default("[]")
+  /// Dónde verla por país: {"EC": {"f": [ids suscripción/gratis], "r": [ids alquiler/compra]}}
+  providers       Json            @default("{}")
+  providersAt     DateTime?
+  /// Premios y nominaciones (Wikidata): [{family, label, won}]
+  awards          Json            @default("[]")
+  awardsAt        DateTime?
   enrichedAt      DateTime?
   enrichError     String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   watchlistItems  WatchlistItem[]
+  partyItems      PartyItem[]
 }
 
 model WatchlistItem {
@@ -78,5 +88,37 @@ model WatchlistItem {
   film    Film     @relation(fields: [filmId], references: [id], onDelete: Cascade)
 
   @@id([userId, filmId])
+  @@index([filmId])
+}
+
+/// Una "party": varias personas juntan sus watchlists o una lista con el mismo nombre.
+model Party {
+  id            String      @id @default(cuid())
+  ownerId       String
+  owner         User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  /// "watchlists" = fusionar watchlists · "lista" = lista compartida con el mismo nombre
+  mode          String      @default("watchlists")
+  listSlug      String?
+  /// usuarios de Letterboxd participantes
+  members       String[]
+  lastSyncedAt  DateTime?
+  /// {usuario: mensaje} de quienes no se pudieron leer
+  memberErrors  Json        @default("{}")
+  createdAt     DateTime    @default(now())
+  items         PartyItem[]
+
+  @@index([ownerId])
+}
+
+model PartyItem {
+  partyId String
+  filmId  Int
+  /// quiénes la tienen
+  members String[]
+  party   Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  film    Film     @relation(fields: [filmId], references: [id], onDelete: Cascade)
+
+  @@id([partyId, filmId])
   @@index([filmId])
 }

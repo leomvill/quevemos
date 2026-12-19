@@ -56,7 +56,35 @@ export type FilmMeta = {
   writers: Credit[];
   editors: Credit[];
   cast: (Credit & { character?: string })[];
+  providers: Providers;
 };
+
+/** {"EC": {f: [ids suscripción/gratis/con anuncios], r: [ids alquiler/compra]}} */
+export type Providers = Record<string, { f: number[]; r: number[] }>;
+
+export function compactProviders(results: Record<string, any> | undefined): Providers {
+  const out: Providers = {};
+  for (const [region, r] of Object.entries(results ?? {})) {
+    const ids = (arr: any[] | undefined) => (arr ?? []).map((p) => p.provider_id as number);
+    const f = [...new Set([...ids(r.flatrate), ...ids(r.free), ...ids(r.ads)])];
+    const rr = [...new Set([...ids(r.rent), ...ids(r.buy)])];
+    if (f.length || rr.length) out[region] = { f, r: rr };
+  }
+  return out;
+}
+
+export async function getProvidersOnly(tmdbId: number): Promise<Providers> {
+  const r = await tmdb<any>(`/movie/${tmdbId}/watch/providers`, { revalidate: false });
+  return compactProviders(r.results);
+}
+
+/** Plataformas disponibles en un país (para elegir las tuyas en el perfil). */
+export async function getRegionProviders(region: string) {
+  const r = await tmdb<any>("/watch/providers/movie", { params: { watch_region: region, language: "es-ES" }, revalidate: 60 * 60 * 24 });
+  return ((r.results ?? []) as any[])
+    .sort((a, b) => (a.display_priorities?.[region] ?? a.display_priority ?? 999) - (b.display_priorities?.[region] ?? b.display_priority ?? 999))
+    .map((p) => ({ id: p.provider_id as number, name: p.provider_name as string, logo: p.logo_path as string }));
+}
 
 const pick = (crew: any[], jobs: string[]) => {
   const seen = new Set<number>();
@@ -67,7 +95,7 @@ const pick = (crew: any[], jobs: string[]) => {
 
 export async function getMovieMeta(tmdbId: number): Promise<FilmMeta> {
   const m = await tmdb<any>(`/movie/${tmdbId}`, {
-    params: { language: "es-ES", append_to_response: "credits,keywords" },
+    params: { language: "es-ES", append_to_response: "credits,keywords,watch/providers" },
     revalidate: false,
   });
   const crew: any[] = m.credits?.crew ?? [];
@@ -98,6 +126,7 @@ export async function getMovieMeta(tmdbId: number): Promise<FilmMeta> {
       character: c.character,
       profile_path: c.profile_path ?? null,
     })),
+    providers: compactProviders(m["watch/providers"]?.results),
   };
 }
 

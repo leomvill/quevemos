@@ -2,6 +2,8 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { logout, retryFailed } from "@/app/actions";
 import { CsvImport, ProfileForm, SyncNowButton } from "@/components/ProfileForm";
+import ServicesPicker from "@/components/ServicesPicker";
+import type { Service } from "@/lib/films";
 
 export default async function Page() {
   const user = await requireUser();
@@ -16,6 +18,7 @@ export default async function Page() {
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="font-display text-3xl tracking-tight sm:text-4xl">Tu cuenta</h1>
       <ProfileForm name={user.name ?? ""} letterboxd={user.letterboxdUsername ?? ""} region={user.region} />
+      <ServicesPicker initial={(user.services as Service[]) ?? []} region={user.region} />
 
       <div className="card space-y-3 p-5">
         <h2 className="font-display text-2xl">Sincronización</h2>

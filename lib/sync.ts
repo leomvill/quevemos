@@ -1,7 +1,9 @@
 import "server-only";
 import { prisma } from "./db";
-import { fetchWatchlist, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
-import { getMovieMeta, searchMovie, tmdbConfigured } from "./tmdb";
+import { fetchWatchlist, fetchList, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
+import { getMovieMeta, getProvidersOnly, searchMovie, tmdbConfigured } from "./tmdb";
+import { fetchAwards } from "./awards";
+import type { Prisma } from "@prisma/client";
 import { computeMoods } from "./moods";
 
 export const SYNC_INTERVAL_MS = Number(process.env.SYNC_INTERVAL_MINUTES || 30) * 60 * 1000;
@@ -106,9 +108,14 @@ async function enrichOne(film: { id: number; lbSlug: string | null; title: strin
   const dup = await prisma.film.findUnique({ where: { tmdbId } });
   if (dup && dup.id !== film.id) {
     const items = await prisma.watchlistItem.findMany({ where: { filmId: film.id } });
+    const pItems = await prisma.partyItem.findMany({ where: { filmId: film.id } });
     await prisma.$transaction([
       prisma.watchlistItem.createMany({
         data: items.map((i) => ({ userId: i.userId, filmId: dup.id, position: i.position, addedAt: i.addedAt })),
+        skipDuplicates: true,
+      }),
+      prisma.partyItem.createMany({
+        data: pItems.map((i) => ({ partyId: i.partyId, filmId: dup.id, members: i.members })),
         skipDuplicates: true,
       }),
       prisma.film.delete({ where: { id: film.id } }),
@@ -128,6 +135,8 @@ async function enrichOne(film: { id: number; lbSlug: string | null; title: strin
       writers: meta.writers,
       editors: meta.editors,
       cast: meta.cast,
+      providers: meta.providers,
+      providersAt: new Date(),
       moods: computeMoods(meta),
       enrichedAt: new Date(),
       enrichError: null,
@@ -135,15 +144,35 @@ async function enrichOne(film: { id: number; lbSlug: string | null; title: strin
   });
 }
 
-/** Completa datos de TMDB para las películas pendientes, dentro de un presupuesto de tiempo (apto para serverless). */
+const PROVIDERS_MAX_AGE = 14 * 24 * 60 * 60 * 1000; // las plataformas cambian: se refrescan cada 2 semanas
+const AWARDS_MAX_AGE = 120 * 24 * 60 * 60 * 1000;
+
+/** Películas "del usuario": su watchlist y las de sus parties. */
+const mine = (userId: string): Prisma.FilmWhereInput => ({
+  OR: [{ watchlistItems: { some: { userId } } }, { partyItems: { some: { party: { ownerId: userId } } } }],
+});
+
+/**
+ * Completa datos por tandas, dentro de un presupuesto de tiempo (apto para serverless):
+ * 1) ficha de TMDB de las películas nuevas, 2) plataformas viejas o faltantes, 3) premios (Wikidata).
+ */
 export async function enrichPending(userId: string, budgetMs = 8000) {
   if (!tmdbConfigured()) return { enriched: 0, remaining: 0, error: "TMDB no está configurado en el servidor" };
   const start = Date.now();
+  const left = () => Date.now() - start < budgetMs;
   let enriched = 0;
-  const where = { enrichedAt: null, watchlistItems: { some: { userId } } };
-  while (Date.now() - start < budgetMs) {
+  const base = mine(userId);
+  const wherePending: Prisma.FilmWhereInput = { AND: [base, { enrichedAt: null }] };
+  const whereProviders: Prisma.FilmWhereInput = {
+    AND: [base, { tmdbId: { not: null } }, { OR: [{ providersAt: null }, { providersAt: { lt: new Date(Date.now() - PROVIDERS_MAX_AGE) } }] }],
+  };
+  const whereAwards: Prisma.FilmWhereInput = {
+    AND: [base, { tmdbId: { not: null } }, { OR: [{ awardsAt: null }, { awardsAt: { lt: new Date(Date.now() - AWARDS_MAX_AGE) } }] }],
+  };
+
+  while (left()) {
     const batch = await prisma.film.findMany({
-      where,
+      where: wherePending,
       take: 6,
       orderBy: { id: "asc" },
       select: { id: true, lbSlug: true, title: true, year: true, tmdbId: true },
@@ -160,6 +189,94 @@ export async function enrichPending(userId: string, budgetMs = 8000) {
     );
     enriched += batch.length;
   }
-  const remaining = await prisma.film.count({ where });
-  return { enriched, remaining };
+
+  while (left()) {
+    const batch = await prisma.film.findMany({ where: whereProviders, take: 10, select: { id: true, tmdbId: true } });
+    if (!batch.length) break;
+    await Promise.all(
+      batch.map(async (f) => {
+        const providers = await getProvidersOnly(f.tmdbId!).catch(() => null);
+        await prisma.film.update({
+          where: { id: f.id },
+          data: { providersAt: new Date(), ...(providers ? { providers } : {}) },
+        });
+      }),
+    );
+    enriched += batch.length;
+  }
+
+  let awardsError: string | undefined;
+  while (left()) {
+    const batch = await prisma.film.findMany({ where: whereAwards, take: 40, select: { id: true, tmdbId: true } });
+    if (!batch.length) break;
+    try {
+      const awards = await fetchAwards(batch.map((f) => f.tmdbId!));
+      await prisma.$transaction(
+        batch.map((f) =>
+          prisma.film.update({ where: { id: f.id }, data: { awards: awards.get(f.tmdbId!) ?? [], awardsAt: new Date() } }),
+        ),
+      );
+      enriched += batch.length;
+    } catch (e: any) {
+      // Wikidata a veces responde lento: se reintenta en la próxima visita, sin frenar lo demás.
+      awardsError = String(e.message ?? e);
+      break;
+    }
+  }
+
+  const [pending, providers, awards] = await Promise.all([
+    prisma.film.count({ where: wherePending }),
+    prisma.film.count({ where: whereProviders }),
+    awardsError ? Promise.resolve(0) : prisma.film.count({ where: whereAwards }),
+  ]);
+  return { enriched, remaining: pending + providers + awards, pending };
+}
+
+/** Lee las watchlists (o la lista con el mismo nombre) de cada participante y junta las películas. */
+export async function syncParty(partyId: string) {
+  const party = await prisma.party.findUniqueOrThrow({ where: { id: partyId } });
+  const errors: Record<string, string> = {};
+  const bySlug = new Map<string, { film: LbFilm; members: string[] }>();
+  await Promise.all(
+    party.members.map(async (member) => {
+      try {
+        const films =
+          party.mode === "lista" && party.listSlug ? await fetchList(member, party.listSlug) : await fetchWatchlist(member);
+        for (const f of films) {
+          const e = bySlug.get(f.slug) ?? { film: f, members: [] };
+          if (!e.members.includes(member)) e.members.push(member);
+          bySlug.set(f.slug, e);
+        }
+      } catch (e: any) {
+        errors[member] = String(e.message ?? e);
+      }
+    }),
+  );
+  const entries = [...bySlug.values()];
+  if (entries.length) {
+    await prisma.film.createMany({
+      data: entries.map(({ film: f }) => ({ key: f.slug, lbSlug: f.slug, title: f.title, year: f.year })),
+      skipDuplicates: true,
+    });
+  }
+  const films = await prisma.film.findMany({ where: { key: { in: entries.map((e) => e.film.slug) } }, select: { id: true, key: true } });
+  const idByKey = new Map(films.map((f) => [f.key, f.id]));
+  // Si alguien no se pudo leer, conservamos sus películas anteriores en vez de borrarlas.
+  const failed = Object.keys(errors);
+  const previous = failed.length ? await prisma.partyItem.findMany({ where: { partyId } }) : [];
+  const items = new Map<number, string[]>();
+  for (const e of entries) {
+    const id = idByKey.get(e.film.slug);
+    if (id) items.set(id, e.members);
+  }
+  for (const p of previous) {
+    const kept = p.members.filter((m) => failed.includes(m));
+    if (kept.length) items.set(p.filmId, [...new Set([...(items.get(p.filmId) ?? []), ...kept])]);
+  }
+  await prisma.$transaction([
+    prisma.partyItem.deleteMany({ where: { partyId } }),
+    prisma.partyItem.createMany({ data: [...items.entries()].map(([filmId, members]) => ({ partyId, filmId, members })) }),
+    prisma.party.update({ where: { id: partyId }, data: { lastSyncedAt: new Date(), memberErrors: errors } }),
+  ]);
+  return { count: items.size, errors };
 }

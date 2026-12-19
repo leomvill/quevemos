@@ -8,13 +8,13 @@ import { MOODS } from "@/lib/moods";
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getCurrentUser();
   if (!user) return <Landing />;
-  const films = await getUserFilms(user.id);
+  const films = await getUserFilms(user);
   return (
     <>
       <h1 className="mb-5 font-display text-3xl tracking-tight sm:text-4xl">
         ¿Qué vemos hoy{user.name ? `, ${user.name.split(" ")[0]}` : ""}?
       </h1>
-      <Explorer films={films} initial={filtersFromParams(await searchParams)} />
+      <Explorer films={films} initial={filtersFromParams(await searchParams)} hasServices={(user.services as unknown[]).length > 0} />
     </>
   );
 }

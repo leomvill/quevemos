@@ -5,6 +5,7 @@ import Poster, { fmtRuntime } from "./Poster";
 import { MOODS } from "@/lib/moods";
 import type { FilmCard } from "@/lib/films";
 import { BUCKETS, applyFilters, emptyFilters, filtersToQuery, type Filters } from "@/lib/filters";
+import { AWARD_FAMILIES } from "@/lib/awardFamilies";
 
 const SORTS = [
   { id: "watchlist", label: "Orden de mi watchlist" },
@@ -16,10 +17,13 @@ const SORTS = [
   { id: "azar", label: "Al azar" },
 ];
 
+// Node y los navegadores traen datos de idioma distintos para algunas regiones: se fijan aquí
+// para que el HTML del servidor y el del navegador coincidan.
+const REGION_FIX: Record<string, string> = { HK: "Hong Kong", MO: "Macao", PS: "Palestina", XK: "Kosovo", CI: "Costa de Marfil", MM: "Myanmar", CD: "R. D. del Congo", CG: "Congo", KP: "Corea del Norte", KR: "Corea del Sur", SU: "Unión Soviética", XC: "Checoslovaquia", YU: "Yugoslavia", DD: "Alemania Oriental" };
 const regionName = (() => {
   try {
     const d = new Intl.DisplayNames(["es"], { type: "region" });
-    return (c: string) => d.of(c) ?? c;
+    return (c: string) => REGION_FIX[c] ?? d.of(c) ?? c;
   } catch {
     return (c: string) => c;
   }
@@ -55,12 +59,26 @@ function sortFilms(films: FilmCard[], sort: string, seed: number) {
   }
 }
 
-export default function Explorer({ films, initial }: { films: FilmCard[]; initial: Filters }) {
+type Props = {
+  films: FilmCard[];
+  initial: Filters;
+  /** ruta donde vive el explorador (para guardar los filtros en la URL) */
+  basePath?: string;
+  /** en una party: participantes */
+  party?: { members: string[] };
+  /** si el usuario ya eligió sus plataformas */
+  hasServices?: boolean;
+  empty?: React.ReactNode;
+};
+
+export default function Explorer({ films, initial, basePath = "/", party, hasServices = false, empty }: Props) {
   const [f, setF] = useState<Filters>(initial);
   const [limit, setLimit] = useState(96);
   const [seed, setSeed] = useState(0);
   const [pick, setPick] = useState<FilmCard[] | null>(null);
-  const [showMore, setShowMore] = useState(Boolean(initial.director || initial.dp || initial.country || initial.genres.length));
+  const [showMore, setShowMore] = useState(
+    Boolean(initial.director || initial.dp || initial.country || initial.genres.length || initial.actor || initial.writer || initial.award),
+  );
   const set = (patch: Partial<Filters>) => {
     setF((prev) => ({ ...prev, ...patch }));
     setLimit(96);
@@ -68,8 +86,8 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
 
   useEffect(() => {
     const q = filtersToQuery(f);
-    window.history.replaceState(null, "", q ? `/?${q}` : "/");
-  }, [f]);
+    window.history.replaceState(null, "", q ? `${basePath}?${q}` : basePath);
+  }, [f, basePath]);
 
   const options = useMemo(() => {
     const genres = new Map<string, number>();
@@ -77,7 +95,13 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
     const countries = new Map<string, number>();
     const directors = new Map<number, { name: string; n: number }>();
     const dps = new Map<number, { name: string; n: number }>();
+    const actors = new Map<number, { name: string; n: number }>();
+    const writers = new Map<number, { name: string; n: number }>();
+    const awards = new Map<string, number>();
     for (const m of films) {
+      m.cast.forEach((d) => actors.set(d.id, { name: d.name, n: (actors.get(d.id)?.n ?? 0) + 1 }));
+      m.writers.forEach((d) => writers.set(d.id, { name: d.name, n: (writers.get(d.id)?.n ?? 0) + 1 }));
+      new Set(m.awards.map((a) => a.family)).forEach((fam) => awards.set(fam, (awards.get(fam) ?? 0) + 1));
       m.genres.forEach((g) => genres.set(g, (genres.get(g) ?? 0) + 1));
       if (m.year) decades.set(Math.floor(m.year / 10) * 10, (decades.get(Math.floor(m.year / 10) * 10) ?? 0) + 1);
       m.countries.forEach((c) => countries.set(c, (countries.get(c) ?? 0) + 1));
@@ -92,11 +116,17 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
       countries: [...countries.entries()].sort((a, b) => b[1] - a[1]),
       directors: byCount(directors),
       dps: byCount(dps),
+      actors: byCount(actors).filter(([, p]) => p.n > 1 || actors.size < 300),
+      writers: byCount(writers),
+      awards: AWARD_FAMILIES.filter((a) => awards.has(a.family)).map((a) => ({ ...a, n: awards.get(a.family)! })),
+      included: films.filter((m) => m.onMyServices.length).length,
+      rentable: films.filter((m) => m.onMyServices.length || m.rentOnMyServices.length).length,
       moods: MOODS.map((m) => ({ ...m, n: films.filter((x) => x.moods.includes(m.id)).length })).filter((m) => m.n > 0),
     };
   }, [films]);
 
-  const filtered = useMemo(() => sortFilms(applyFilters(films, f), f.sort, seed), [films, f, seed]);
+  const partySize = party?.members.length ?? 0;
+  const filtered = useMemo(() => sortFilms(applyFilters(films, f, partySize), f.sort, seed), [films, f, seed, partySize]);
   const pending = films.filter((m) => m.pending).length;
   const active = filtersToQuery({ ...f, sort: "watchlist" }) !== "";
 
@@ -116,6 +146,7 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
     alert(`No encontré dos películas que sumen menos de ${fmtRuntime(budget)} con estos filtros.`);
   };
 
+  if (!films.length && empty) return <>{empty}</>;
   if (!films.length)
     return (
       <div className="card mx-auto mt-10 max-w-xl p-8 text-center">
@@ -168,6 +199,47 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
           </div>
         </div>
 
+        {party && (
+          <div>
+            <label className="label">Coincidencias</label>
+            <div className="chip-row">
+              {[
+                { v: 0, label: "Todas" },
+                ...Array.from({ length: Math.max(0, partySize - 2) }, (_, i) => ({ v: i + 2, label: `Al menos ${i + 2}` })),
+                ...(partySize > 1 ? [{ v: -1, label: `🤝 En común (las ${partySize} personas)` }] : []),
+              ].map((o) => (
+                <button key={o.v} className="chip" data-on={f.minMatch === o.v} onClick={() => set({ minMatch: o.v })}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <div className="chip-row mt-2">
+              {party.members.map((m) => (
+                <button key={m} className="chip" data-on={f.owners.includes(m)} onClick={() => set({ owners: toggle(f.owners, m) })}
+                  title={`Solo las que tiene @${m}`}>
+                  @{m} <span className="opacity-60">{films.filter((x) => x.owners?.includes(m)).length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div>
+          <label className="label">Dónde verla</label>
+          {hasServices ? (
+            <div className="chip-row">
+              <button className="chip" data-on={f.stream === "incluida"} onClick={() => set({ stream: f.stream === "incluida" ? "" : "incluida" })}>
+                📺 En mis plataformas <span className="opacity-60">{options.included}</span>
+              </button>
+              <button className="chip" data-on={f.stream === "alquiler"} onClick={() => set({ stream: f.stream === "alquiler" ? "" : "alquiler" })}>
+                💳 También alquiler o compra <span className="opacity-60">{options.rentable}</span>
+              </button>
+            </div>
+          ) : (
+            <Link href="/perfil#plataformas" className="text-sm text-accent">📺 Elige tus plataformas en tu perfil para ver qué tienes disponible →</Link>
+          )}
+        </div>
+
         <div>
           <label className="label">Duración</label>
           <div className="chip-row">
@@ -205,7 +277,7 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
         </div>
 
         <button className="text-sm text-accent" onClick={() => setShowMore((v) => !v)}>
-          {showMore ? "− Menos filtros" : "+ Género, director, fotografía, país"}
+          {showMore ? "− Menos filtros" : "+ Género, personas, premios, país"}
         </button>
 
         {showMore && (
@@ -220,15 +292,30 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
                 ))}
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            {options.awards.length > 0 && (
+              <div>
+                <label className="label">Premios y nominaciones</label>
+                <div className="chip-row">
+                  {options.awards.map((a) => (
+                    <button key={a.family} className="chip" data-on={f.award === a.family}
+                      onClick={() => set({ award: f.award === a.family ? null : a.family })}>
+                      {a.emoji} {a.family} <span className="opacity-60">{a.n}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <PersonSelect label="Director/a" value={f.director} options={options.directors} onChange={(v) => set({ director: v })} />
               <PersonSelect label="Dirección de fotografía" value={f.dp} options={options.dps} onChange={(v) => set({ dp: v })} />
+              <PersonSelect label="Reparto" value={f.actor} options={options.actors} onChange={(v) => set({ actor: v })} />
+              <PersonSelect label="Guion" value={f.writer} options={options.writers} onChange={(v) => set({ writer: v })} />
               <div>
                 <label className="label">País</label>
                 <select className="input" value={f.country ?? ""} onChange={(e) => set({ country: e.target.value || null })}>
                   <option value="">Todos</option>
                   {options.countries.map(([c, n]) => (
-                    <option key={c} value={c}>{regionName(c)} ({n})</option>
+                    <option key={c} value={c} suppressHydrationWarning>{regionName(c)} ({n})</option>
                   ))}
                 </select>
               </div>
@@ -248,14 +335,28 @@ export default function Explorer({ films, initial }: { films: FilmCard[]; initia
           </button>
         )}
         <select className="input ml-auto w-auto" value={f.sort} onChange={(e) => { set({ sort: e.target.value }); setSeed((s) => s + 1); }}>
-          {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          {SORTS.map((s) => (
+            <option key={s.id} value={s.id}>{s.id === "watchlist" && party ? "Más coincidencias primero" : s.label}</option>
+          ))}
         </select>
       </div>
 
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8">
         {filtered.slice(0, limit).map((m) => (
-          <div key={m.id}>
+          <div key={m.id} className="relative">
             <Poster film={m} href={`/pelicula/${m.id}`} size="w185" />
+            <div className="pointer-events-none absolute bottom-1.5 left-1.5 flex gap-1">
+              {m.onMyServices.length > 0 && (
+                <span title={`En ${m.onMyServices.join(", ")}`}
+                  className="rounded-full border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">▶</span>
+              )}
+              {party && (m.owners?.length ?? 0) > 1 && (
+                <span title={m.owners!.map((o) => "@" + o).join(", ")}
+                  className="rounded-full border border-white/20 bg-gradient-to-r from-[#1f78b4] to-[#76578b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {m.owners!.length === partySize ? "🤝" : `${m.owners!.length}/${partySize}`}
+                </span>
+              )}
+            </div>
             <div className="mt-1.5 truncate px-0.5 text-xs font-medium text-muted" title={m.title}>{m.title}</div>
           </div>
         ))}
@@ -320,6 +421,11 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
                   <p className="text-sm text-muted">Fotografía: {m.cinematographers.map((d) => d.name).join(", ")}</p>
                 )}
                 <p className="mt-2 text-sm text-muted">{m.genres.join(" · ")}</p>
+                {m.onMyServices.length > 0 && <p className="mt-2 text-sm text-ok">▶ En {m.onMyServices.join(", ")}</p>}
+                {!m.onMyServices.length && m.rentOnMyServices.length > 0 && (
+                  <p className="mt-2 text-sm text-muted">💳 Para alquilar en {m.rentOnMyServices.join(", ")}</p>
+                )}
+                {m.owners && <p className="mt-1 text-sm text-muted">La tienen: {m.owners.map((o) => "@" + o).join(", ")}</p>}
                 <div className={`mt-4 flex flex-wrap gap-2 ${films.length > 1 ? "" : "justify-center sm:justify-start"}`}>
                   <Link href={`/pelicula/${m.id}`} className="btn-ghost py-1.5 text-sm">Ficha</Link>
                   {m.lbSlug && (

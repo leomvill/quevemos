@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/", label: "Elegir", icon: "M4 6h16M7 12h10M10 18h4" },
   { href: "/ruleta", label: "Ruleta", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2" },
-  { href: "/directores", label: "Directores", icon: "M4 8h16v11H4zM4 8l3-4M10 8l3-4M16 8l3-4" },
-  { href: "/fotografia", label: "Fotografía", icon: "M3 8h4l2-3h6l2 3h4v11H3zM12 10.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" },
+  { href: "/party", label: "Party", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 20a6.5 6.5 0 0 0-3-5.5" },
+  { href: "/creditos", label: "Créditos", icon: "M4 8h16v11H4zM4 8l3-4M10 8l3-4M16 8l3-4" },
   { href: "/resumen", label: "Resumen", icon: "M5 20V10M12 20V4M19 20v-7" },
 ];
 

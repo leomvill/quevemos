@@ -30,7 +30,7 @@ const count = <T,>(items: T[]) => {
 
 export default async function Page() {
   const user = await requireUser();
-  const films = await getUserFilms(user.id);
+  const films = await getUserFilms(user);
   const ready = films.filter((f) => !f.pending && f.runtime);
   const minutes = ready.reduce((s, f) => s + (f.runtime ?? 0), 0);
   const avg = ready.length ? Math.round(minutes / ready.length) : 0;
