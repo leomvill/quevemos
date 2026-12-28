@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getUserFilms, type FilmCard } from "@/lib/films";
 import { getCinemaListings, getWatchlistCinema, tmdbConfigured, type CinemaFilm } from "@/lib/tmdb";
 import { icalToken } from "@/lib/ical";
+import CopyLink from "@/components/CopyLink";
 import Poster from "@/components/Poster";
 import FilmLoader from "@/components/FilmLoader";
 
@@ -79,8 +80,11 @@ async function MyListings({ region, user }: { region: string; user: User }) {
   const months = new Map<string, typeof soon>();
   for (const x of soon) months.set(x.date!.slice(0, 7), [...(months.get(x.date!.slice(0, 7)) ?? []), x]);
 
+  // La app de calendario descarga el enlace por su cuenta, sin tu sesión de Vercel: tiene que apuntar al dominio
+  // público de producción, no al de la rama (quevemos-git-main-…), que está protegido y daba "error con la URL".
   const h = await headers();
-  const host = h.get("x-forwarded-host") || h.get("host") || "quevemos-sage.vercel.app";
+  const host =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.PUBLIC_HOST || h.get("x-forwarded-host") || h.get("host") || "quevemos-sage.vercel.app";
   const feed = `${host}/api/cartelera/ical?u=${encodeURIComponent(user.id)}&t=${icalToken(user.id)}`;
 
   return (
@@ -97,6 +101,7 @@ async function MyListings({ region, user }: { region: string; user: User }) {
           <a href={`webcal://${feed}`} className="btn px-4 py-2 text-sm">Suscribirme (iPhone, Mac, Outlook)</a>
           <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${feed}`)}`} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-2 text-sm">Google Calendar</a>
           <a href="/api/cartelera/ical" className="btn-ghost px-4 py-2 text-sm">Descargar .ics</a>
+          <CopyLink text={`https://${feed}`} label="Copiar enlace" />
         </div>
       </div>
 
