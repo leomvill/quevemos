@@ -7,6 +7,9 @@ const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", weight: [
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
+  applicationName: "Qué vemos",
+  // En el iPhone, al agregarla a la pantalla de inicio se abre a pantalla completa, como app.
+  appleWebApp: { capable: true, title: "Qué vemos", statusBarStyle: "black-translucent" },
   title: "Qué vemos — tu watchlist de Letterboxd, filtrada",
   description:
     "Conecta tu watchlist de Letterboxd y elige qué ver según el tiempo que tienes, el ánimo, el género, la década, el director o el director de fotografía.",

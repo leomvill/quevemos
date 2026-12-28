@@ -11,7 +11,7 @@ export default async function Header() {
   const initial = (user?.name || user?.email || "?").trim()[0]?.toUpperCase();
   return (
     <>
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+      <header className="sticky top-0 z-30 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
         <div className="glass mx-auto flex max-w-7xl items-center gap-3 rounded-full py-2 pl-3 pr-2 sm:pl-4 sm:gap-6">
           {user && <BackButton />}
           <Link href="/" className="flex items-center gap-2 font-display text-xl tracking-tight sm:text-2xl" aria-label="Qué vemos, inicio">
