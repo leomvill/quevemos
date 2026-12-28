@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
 import { fetchWatchlistAndAvatar, fetchWatchlist, fetchList, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
-import { getMovieMeta, getProvidersOnly, searchMovie, tmdbConfigured } from "./tmdb";
+import { getMovieMeta, getProvidersOnly, searchMovie, tmdb, tmdbConfigured } from "./tmdb";
 import { fetchAwards } from "./awards";
 import type { Prisma } from "@prisma/client";
 import { computeMoods } from "./moods";
@@ -133,6 +133,7 @@ async function enrichOne(film: { id: number; lbSlug: string | null; title: strin
     where: { id: film.id },
     data: {
       ...meta,
+      collectionAt: new Date(),
       directors: meta.directors,
       cinematographers: meta.cinematographers,
       composers: meta.composers,
@@ -210,6 +211,23 @@ export async function enrichPending(userId: string, budgetMs = 8000) {
     enriched += batch.length;
   }
 
+  // Sagas y franquicias (para el ADN de Sala): las películas enriquecidas antes de que existiera este dato.
+  const whereCollection: Prisma.FilmWhereInput = { AND: [base, { tmdbId: { not: null } }, { collectionAt: null }] };
+  while (left()) {
+    const batch = await prisma.film.findMany({ where: whereCollection, take: 12, select: { id: true, tmdbId: true } });
+    if (!batch.length) break;
+    await Promise.all(
+      batch.map(async (f) => {
+        const m = await tmdb<any>(`/movie/${f.tmdbId}`, { params: { language: "es-ES" } }).catch(() => null);
+        await prisma.film.update({
+          where: { id: f.id },
+          data: { collectionAt: new Date(), ...(m ? { collection: m.belongs_to_collection?.name ?? null } : {}) },
+        });
+      }),
+    );
+    enriched += batch.length;
+  }
+
   // Premios: tandas chicas y con límite de tiempo. Si Wikidata tarda, la tanda se parte a la mitad;
   // si una sola película sigue fallando, se aparta (se reintenta en unos días) para no trabar al resto.
   let awardsError: string | undefined;
@@ -247,15 +265,16 @@ export async function enrichPending(userId: string, budgetMs = 8000) {
       retrying = true;
     }
   }
-  const [pending, providers, awards] = await Promise.all([
+  const [pending, providers, awards, collections] = await Promise.all([
     prisma.film.count({ where: wherePending }),
     prisma.film.count({ where: whereProviders }),
     prisma.film.count({ where: whereAwards }),
+    prisma.film.count({ where: { AND: [base, { tmdbId: { not: null } }, { collectionAt: null }] } }),
   ]);
   // Si Wikidata falló y no se avanzó nada, no se cuenta lo de premios como pendiente
   // (así el navegador no se queda repitiendo la misma petición); se reintenta en la próxima visita.
   const awardsLeft = awardsError && enriched === 0 ? 0 : awards;
-  return { enriched, remaining: pending + providers + awardsLeft, pending, awards, ...(awardsError ? { awardsError } : {}) };
+  return { enriched, remaining: pending + providers + awardsLeft + collections, pending, awards, ...(awardsError ? { awardsError } : {}) };
 }
 
 /** Lee las watchlists (o la lista con el mismo nombre) de cada participante y junta las películas. */

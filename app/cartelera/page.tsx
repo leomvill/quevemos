@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getUserFilms, type FilmCard } from "@/lib/films";
 import { getCinemaListings, getWatchlistCinema, tmdbConfigured, type CinemaFilm } from "@/lib/tmdb";
 import { icalToken } from "@/lib/ical";
-import CopyLink from "@/components/CopyLink";
+import CalendarButton from "@/components/CalendarButton";
 import Poster from "@/components/Poster";
 import FilmLoader from "@/components/FilmLoader";
 
@@ -88,22 +88,8 @@ async function MyListings({ region, user }: { region: string; user: User }) {
   const feed = `${host}/api/cartelera/ical?u=${encodeURIComponent(user.id)}&t=${icalToken(user.id)}`;
 
   return (
-    <div className="mt-8 space-y-14">
-      <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <div className="flex-1">
-          <p className="font-display text-lg">📅 Estrenos en tu calendario</p>
-          <p className="text-sm text-muted">
-            Cada película aparece el día que llega a cines en {regionName(region)}. Si te suscribes, se actualiza sola cuando
-            agregas películas a tu watchlist o cambia una fecha.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a href={`webcal://${feed}`} className="btn px-4 py-2 text-sm">Suscribirme (iPhone, Mac, Outlook)</a>
-          <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${feed}`)}`} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-2 text-sm">Google Calendar</a>
-          <a href="/api/cartelera/ical" className="btn-ghost px-4 py-2 text-sm">Descargar .ics</a>
-          <CopyLink text={`https://${feed}`} label="Copiar enlace" />
-        </div>
-      </div>
+    <div className="mt-6 space-y-12">
+      <CalendarButton feed={feed} regionName={regionName(region)} />
 
       <section>
         <h2 className="mb-4 font-display text-2xl">🎬 En cines ahora <span className="text-base text-muted">{now.length}</span></h2>

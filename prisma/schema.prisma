@@ -63,6 +63,9 @@ model Film {
   languages       String[]
   voteAverage     Float?
   popularity      Float?
+  /// Saga o franquicia en TMDB (belongs_to_collection)
+  collection      String?
+  collectionAt    DateTime?
   /// [{id, name}]
   directors       Json            @default("[]")
   cinematographers Json           @default("[]")

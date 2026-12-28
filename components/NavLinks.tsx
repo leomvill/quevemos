@@ -7,7 +7,8 @@ const LINKS = [
   { href: "/cartelera", label: "Cartelera", icon: "M3 7h18v12H3zM3 11h18M7 7V4M17 7V4M8 15h3" },
   { href: "/party", label: "Party", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 20a6.5 6.5 0 0 0-3-5.5" },
   { href: "/creditos", label: "Créditos", icon: "M4 8h16v11H4zM4 8l3-4M10 8l3-4M16 8l3-4" },
-  { href: "/resumen", label: "Resumen", icon: "M5 20V10M12 20V4M19 20v-7" },
+  // asiento de cine
+  { href: "/sala", label: "Sala", icon: "M6 12V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6M4 11a1 1 0 0 1 2 0v3h12v-3a1 1 0 0 1 2 0v5H4zM7 16v4M17 16v4" },
 ];
 
 const useActive = () => {

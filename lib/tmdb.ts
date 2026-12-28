@@ -50,6 +50,7 @@ export type FilmMeta = {
   languages: string[];
   voteAverage: number | null;
   popularity: number | null;
+  collection: string | null;
   directors: Credit[];
   cinematographers: Credit[];
   composers: Credit[];
@@ -115,6 +116,7 @@ export async function getMovieMeta(tmdbId: number): Promise<FilmMeta> {
     languages: m.original_language ? [m.original_language] : [],
     voteAverage: m.vote_count > 20 ? m.vote_average : null,
     popularity: m.popularity ?? null,
+    collection: m.belongs_to_collection?.name ?? null,
     directors: pick(crew, ["Director"]),
     cinematographers: pick(crew, ["Director of Photography", "Cinematography"]),
     composers: pick(crew, ["Original Music Composer", "Music"]),
@@ -194,7 +196,7 @@ export type CinemaFilm = {
 
 const langFor = (region: string) => (region === "ES" ? "es-ES" : "es-MX");
 
-async function genreMap(language: string) {
+export async function genreMap(language: string) {
   const r = await tmdb<any>("/genre/movie/list", { params: { language }, revalidate: 60 * 60 * 24 * 7 });
   return new Map<number, string>((r.genres ?? []).map((g: any) => [g.id, g.name]));
 }

@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
  */
 const RULES: { test: RegExp; parent: string }[] = [
   { test: /^\/pelicula\/[^/]+/, parent: "/" },
+  { test: /^\/sala\/pelicula\/[^/]+/, parent: "/sala?vista=descubrir" },
   { test: /^\/persona\/[^/]+/, parent: "/creditos" },
   { test: /^\/party\/[^/]+/, parent: "/party" },
   { test: /^\/perfil/, parent: "/" },
