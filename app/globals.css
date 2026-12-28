@@ -168,3 +168,48 @@ body {
 
   .range { accent-color: var(--accent); }
 }
+
+/* ---------- Logo y pantalla de carga ---------- */
+.qv-reel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qv-spin 1.6s linear infinite;
+}
+@keyframes qv-spin { to { transform: rotate(360deg); } }
+
+/* parpadeo de proyector antiguo */
+.qv-flicker { animation: qv-flicker 2.4s steps(1, end) infinite; }
+@keyframes qv-flicker {
+  0%, 100% { opacity: 1; }
+  12% { opacity: 0.82; }
+  14% { opacity: 1; }
+  47% { opacity: 0.9; }
+  49% { opacity: 1; }
+  78% { opacity: 0.86; }
+  80% { opacity: 1; }
+}
+
+/* tira de película que corre: perforaciones arriba y abajo, fotogramas al centro */
+.qv-filmstrip {
+  height: 34px;
+  border-radius: 6px;
+  background-image:
+    linear-gradient(90deg, transparent 4px, var(--canvas) 4px 9px, transparent 9px),
+    linear-gradient(90deg, transparent 4px, var(--canvas) 4px 9px, transparent 9px),
+    linear-gradient(90deg, rgb(189 222 242 / 0.55) 24px, transparent 24px),
+    linear-gradient(135deg, #1f78b4, #0d5b8c 50%, #76578b);
+  background-size: 14px 4px, 14px 4px, 28px 14px, 100% 100%;
+  background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+  background-position: 0 4px, 0 26px, 0 10px, 0 0;
+  animation: qv-roll 1.1s linear infinite;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+}
+@keyframes qv-roll {
+  from { background-position: 0 4px, 0 26px, 0 10px, 0 0; }
+  to { background-position: -28px 4px, -28px 26px, -28px 10px, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qv-reel-spin, .qv-flicker, .qv-filmstrip { animation: none; }
+}

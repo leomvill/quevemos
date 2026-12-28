@@ -421,10 +421,7 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
                   <p className="text-sm text-muted">Fotografía: {m.cinematographers.map((d) => d.name).join(", ")}</p>
                 )}
                 <p className="mt-2 text-sm text-muted">{m.genres.join(" · ")}</p>
-                {m.onMyServices.length > 0 && <p className="mt-2 text-sm text-ok">▶ En {m.onMyServices.join(", ")}</p>}
-                {!m.onMyServices.length && m.rentOnMyServices.length > 0 && (
-                  <p className="mt-2 text-sm text-muted">💳 Para alquilar en {m.rentOnMyServices.join(", ")}</p>
-                )}
+                <WhereToWatch filmId={m.id} compact={films.length > 1} />
                 {m.owners && <p className="mt-1 text-sm text-muted">La tienen: {m.owners.map((o) => "@" + o).join(", ")}</p>}
                 <div className={`mt-4 flex flex-wrap gap-2 ${films.length > 1 ? "" : "justify-center sm:justify-start"}`}>
                   <Link href={`/pelicula/${m.id}`} className="btn-ghost py-1.5 text-sm">Ficha</Link>
@@ -443,6 +440,58 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
           <button className="btn" onClick={onAgain}>🎲 Otra</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+type Offer = { name: string; logo: string; kind: "flatrate" | "rent" | "buy"; url: string; mine: boolean };
+const KIND_LABEL = { flatrate: "Incluida", rent: "Renta", buy: "Compra" } as const;
+
+/** Plataformas donde ver la película en tu país, cada una con su enlace. */
+function WhereToWatch({ filmId, compact }: { filmId: number; compact: boolean }) {
+  const [data, setData] = useState<{ link: string | null; offers: Offer[]; region: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    setFailed(false);
+    fetch(`/api/watch/${filmId}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => alive && setData(d))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [filmId]);
+
+  if (failed) return null;
+  if (!data)
+    return <p className="mt-3 text-sm text-muted">Buscando dónde verla…</p>;
+  if (!data.offers.length)
+    return <p className="mt-3 text-sm text-muted">No aparece en plataformas de tu país ({data.region}).</p>;
+  const shown = compact ? data.offers.slice(0, 4) : data.offers.slice(0, 8);
+  return (
+    <div className="mt-3">
+      <p className="label mb-1.5">Dónde verla</p>
+      <div className={`flex flex-wrap gap-2 ${compact ? "" : "justify-center sm:justify-start"}`}>
+        {shown.map((o) => (
+          <a key={o.name} href={o.url} target="_blank" rel="noreferrer"
+            title={`Abrir ${o.name}${o.mine ? " (la tienes)" : ""}`}
+            className={`glass flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs transition hover:border-accent/50 ${o.mine ? "ring-2 ring-ok/70" : ""}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`https://image.tmdb.org/t/p/w92${o.logo}`} alt="" className="h-7 w-7 rounded-full" />
+            <span className="text-left leading-tight">
+              <span className="block font-semibold text-fg">{o.name} ↗</span>
+              <span className="block text-[10px] text-muted">{o.mine ? "La tienes · " : ""}{KIND_LABEL[o.kind]}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+      {data.link && (
+        <a href={data.link} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-muted underline">
+          Todas las opciones con enlace directo (JustWatch) ↗
+        </a>
+      )}
     </div>
   );
 }

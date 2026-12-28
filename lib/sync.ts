@@ -146,6 +146,7 @@ async function enrichOne(film: { id: number; lbSlug: string | null; title: strin
 
 const PROVIDERS_MAX_AGE = 14 * 24 * 60 * 60 * 1000; // las plataformas cambian: se refrescan cada 2 semanas
 const AWARDS_MAX_AGE = 120 * 24 * 60 * 60 * 1000;
+const AWARDS_RETRY = 3 * 24 * 60 * 60 * 1000; // una película que falla sola se reintenta en 3 días
 
 /** Películas "del usuario": su watchlist y las de sus parties. */
 const mine = (userId: string): Prisma.FilmWhereInput => ({
@@ -205,31 +206,52 @@ export async function enrichPending(userId: string, budgetMs = 8000) {
     enriched += batch.length;
   }
 
+  // Premios: tandas chicas y con límite de tiempo. Si Wikidata tarda, la tanda se parte a la mitad;
+  // si una sola película sigue fallando, se aparta (se reintenta en unos días) para no trabar al resto.
   let awardsError: string | undefined;
-  while (left()) {
-    const batch = await prisma.film.findMany({ where: whereAwards, take: 40, select: { id: true, tmdbId: true } });
+  let awardsBatch = 12;
+  let retrying = false;
+  // Tras un fallo por lentitud se permite reintentar con tandas más chicas hasta los ~30 s (la función tiene 60).
+  while (Date.now() - start < (retrying ? 30000 : budgetMs)) {
+    const batch = await prisma.film.findMany({ where: whereAwards, take: awardsBatch, orderBy: { id: "asc" }, select: { id: true, tmdbId: true } });
     if (!batch.length) break;
+    const t0 = Date.now();
     try {
-      const awards = await fetchAwards(batch.map((f) => f.tmdbId!));
+      const awards = await fetchAwards(batch.map((f) => f.tmdbId!), 12000);
       await prisma.$transaction(
         batch.map((f) =>
           prisma.film.update({ where: { id: f.id }, data: { awards: awards.get(f.tmdbId!) ?? [], awardsAt: new Date() } }),
         ),
       );
       enriched += batch.length;
+      retrying = false;
+      console.log(`[premios] ${batch.length} películas en ${Date.now() - t0} ms`);
     } catch (e: any) {
-      // Wikidata a veces responde lento: se reintenta en la próxima visita, sin frenar lo demás.
       awardsError = String(e.message ?? e);
-      break;
+      console.warn(`[premios] falló una tanda de ${batch.length} tras ${Date.now() - t0} ms: ${awardsError}`);
+      const timedOut = /tardó/.test(awardsError);
+      if (!timedOut) break; // 429, 5xx o red: no tiene que ver con estas películas, se reintenta en la próxima visita
+      if (batch.length === 1) {
+        // Se aparta: vuelve a intentarse cuando AWARDS_RETRY pase (awardsAt queda en el pasado).
+        await prisma.film.update({
+          where: { id: batch[0].id },
+          data: { awardsAt: new Date(Date.now() - AWARDS_MAX_AGE + AWARDS_RETRY) },
+        });
+        continue;
+      }
+      awardsBatch = Math.max(1, Math.floor(batch.length / 2));
+      retrying = true;
     }
   }
-
   const [pending, providers, awards] = await Promise.all([
     prisma.film.count({ where: wherePending }),
     prisma.film.count({ where: whereProviders }),
-    awardsError ? Promise.resolve(0) : prisma.film.count({ where: whereAwards }),
+    prisma.film.count({ where: whereAwards }),
   ]);
-  return { enriched, remaining: pending + providers + awards, pending };
+  // Si Wikidata falló y no se avanzó nada, no se cuenta lo de premios como pendiente
+  // (así el navegador no se queda repitiendo la misma petición); se reintenta en la próxima visita.
+  const awardsLeft = awardsError && enriched === 0 ? 0 : awards;
+  return { enriched, remaining: pending + providers + awardsLeft, pending, awards, ...(awardsError ? { awardsError } : {}) };
 }
 
 /** Lee las watchlists (o la lista con el mismo nombre) de cada participante y junta las películas. */

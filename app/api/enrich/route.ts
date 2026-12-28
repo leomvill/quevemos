@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { enrichPending } from "@/lib/sync";
 
-export const maxDuration = 30;
+// Margen de sobra: el trabajo se corta solo a los ~8 s, más lo que tarde la última consulta (máx. 12 s).
+export const maxDuration = 60;
 
 export async function POST() {
   const user = await getCurrentUser();

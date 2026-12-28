@@ -9,7 +9,11 @@ export type Award = { family: string; label: string; won: boolean };
 import { AWARD_FAMILIES } from "./awardFamilies";
 export { AWARD_FAMILIES, awardEmoji } from "./awardFamilies";
 
-export async function fetchAwards(tmdbIds: number[]): Promise<Map<number, Award[]>> {
+/**
+ * Consulta Wikidata con un límite de tiempo. Sin límite, una respuesta lenta dejaba colgada la función
+ * hasta que Vercel la cortaba a los 30 s y no se guardaba nada (por eso Nominaciones nunca cargaba).
+ */
+export async function fetchAwards(tmdbIds: number[], timeoutMs = 12000): Promise<Map<number, Award[]>> {
   const out = new Map<number, Award[]>(tmdbIds.map((id) => [id, []]));
   if (!tmdbIds.length) return out;
   const query = `
@@ -25,10 +29,14 @@ SELECT ?tmdb ?awardEn ?awardEs ?won WHERE {
     headers: {
       accept: "application/sparql-results+json",
       "content-type": "application/x-www-form-urlencoded",
-      "user-agent": "quevemos-app/1.0 (watchlist explorer)",
+      // Wikimedia pide un user-agent con forma de contacto; los genéricos se frenan más.
+      "user-agent": "quevemos/1.1 (https://quevemos-sage.vercel.app; watchlist explorer)",
     },
     body: new URLSearchParams({ query }),
     cache: "no-store",
+    signal: AbortSignal.timeout(timeoutMs),
+  }).catch((e) => {
+    throw new Error(e?.name === "TimeoutError" || e?.name === "AbortError" ? `Wikidata tardó más de ${Math.round(timeoutMs / 1000)} s` : `Wikidata: ${e?.message ?? e}`);
   });
   if (!res.ok) throw new Error(`Wikidata ${res.status}`);
   const json = await res.json();

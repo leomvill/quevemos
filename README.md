@@ -13,8 +13,8 @@ Web pública para elegir qué ver de tu **watchlist de Letterboxd**: filtra por 
   Cada película se descarga una sola vez y la comparten todos los usuarios.
 - **Elegir**: control "¿Cuánto tiempo tienes?", rangos de duración, ánimo, década, género, director/a, fotografía, país, búsqueda,
   orden. Los filtros quedan en la URL, así que se pueden compartir.
-- **🎲 Sorpréndeme** y **🎟️ Doble función** (dos películas que caben en tu tiempo disponible).
-- **Ruleta** con modos: "Tengo hora y media", "Algo enigmático", "Un clásico", "Latinoamericana", "La más olvidada"…
+- **🎲 Sorpréndeme** (con las plataformas donde verla y enlaces directos) y **🎟️ Doble función** (dos películas que caben en tu tiempo disponible).
+- **Cartelera**: lo que está en cines en tu país y los próximos estrenos con su fecha (TMDB), marcando los que ya tienes en tu watchlist.
 - **Directores** y **Fotografía**: ranking de quién aparece más en tu lista, más una selección curada de maestros de la fotografía.
   Cada persona tiene su ficha con biografía y filmografía, con tus pendientes resaltados.
 - **Ficha de película** con **dónde verla** en tu país (JustWatch vía TMDB).
@@ -68,5 +68,5 @@ lib/sync.ts         sincronización y enriquecimiento por tandas (apto para serv
 lib/moods.ts        reglas de "ánimo" (géneros + palabras clave): edítalas a tu gusto
 lib/cinematographers.ts  selección curada de directores de fotografía
 lib/auth.ts         sesiones (cookie httpOnly, 180 días, renovación deslizante)
-app/                páginas: / ruleta directores fotografia resumen perfil pelicula/[id] persona/[id]
+app/                páginas: / cartelera directores fotografia resumen perfil pelicula/[id] persona/[id]
 ```

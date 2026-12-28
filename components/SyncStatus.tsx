@@ -31,7 +31,12 @@ export default function SyncStatus({ hasUsername, username, lastSyncedAt, lastEr
     if (looping.current) return;
     looping.current = true;
     for (let i = 0; i < 400; i++) {
-      const r = await fetch("/api/enrich", { method: "POST" }).then((r) => r.json());
+      // Si el servidor corta la petición (respuesta que no es JSON), se para sin romper el ciclo;
+      // la próxima visita lo vuelve a intentar.
+      const r = await fetch("/api/enrich", { method: "POST" })
+        .then((r) => r.json())
+        .catch(() => ({ enriched: 0, remaining: 0, failed: true }));
+      if (r.failed) break;
       if (r.error) {
         setState("error");
         setMsg(r.error);

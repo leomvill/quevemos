@@ -175,3 +175,97 @@ export async function findPersonByName(name: string): Promise<{ id: number; prof
   const p = r.results?.[0];
   return p ? { id: p.id, profile_path: p.profile_path ?? null } : null;
 }
+
+// ---------- Cartelera: en cines y próximos estrenos ----------
+
+export type CinemaFilm = {
+  tmdbId: number;
+  title: string;
+  originalTitle: string | null;
+  posterPath: string | null;
+  overview: string | null;
+  genres: string[];
+  voteAverage: number | null;
+  /** fecha de estreno en cines del país (YYYY-MM-DD), si TMDB la tiene */
+  date: string | null;
+  /** true si la fecha es la de ese país; false si es la fecha mundial de respaldo */
+  localDate: boolean;
+};
+
+const langFor = (region: string) => (region === "ES" ? "es-ES" : "es-MX");
+
+async function genreMap(language: string) {
+  const r = await tmdb<any>("/genre/movie/list", { params: { language }, revalidate: 60 * 60 * 24 * 7 });
+  return new Map<number, string>((r.genres ?? []).map((g: any) => [g.id, g.name]));
+}
+
+/** Fecha de estreno en cines (tipos 2 y 3 de TMDB: limitado y en salas) en ese país. */
+async function theatricalDate(tmdbId: number, region: string): Promise<string | null> {
+  try {
+    const r = await tmdb<any>(`/movie/${tmdbId}/release_dates`, { revalidate: 60 * 60 * 12 });
+    const here = (r.results ?? []).find((x: any) => x.iso_3166_1 === region);
+    const dates: string[] = (here?.release_dates ?? [])
+      .filter((d: any) => d.type === 3 || d.type === 2)
+      .map((d: any) => String(d.release_date).slice(0, 10))
+      .sort();
+    return dates[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function listPages(path: string, region: string, language: string, pages: number) {
+  const all = await Promise.all(
+    Array.from({ length: pages }, (_, i) =>
+      tmdb<any>(path, { params: { region, language, page: i + 1 }, revalidate: 60 * 60 * 6 }).catch(() => ({ results: [] })),
+    ),
+  );
+  const seen = new Set<number>();
+  return all.flatMap((r) => r.results ?? []).filter((m: any) => !seen.has(m.id) && seen.add(m.id));
+}
+
+async function withDates(raw: any[], region: string, genres: Map<number, string>): Promise<CinemaFilm[]> {
+  const out: CinemaFilm[] = [];
+  // de 20 en 20 para no pasar el límite de peticiones de TMDB
+  for (let i = 0; i < raw.length; i += 20) {
+    const part = raw.slice(i, i + 20);
+    const dates = await Promise.all(part.map((m) => theatricalDate(m.id, region)));
+    part.forEach((m, j) =>
+      out.push({
+        tmdbId: m.id,
+        title: m.title || m.original_title,
+        originalTitle: m.original_title ?? null,
+        posterPath: m.poster_path ?? null,
+        overview: m.overview || null,
+        genres: (m.genre_ids ?? []).map((id: number) => genres.get(id)).filter(Boolean),
+        voteAverage: m.vote_count > 20 ? m.vote_average : null,
+        date: dates[j] ?? (m.release_date || null),
+        localDate: Boolean(dates[j]),
+      }),
+    );
+  }
+  return out;
+}
+
+/** Hoy en la zona horaria de México (la app la usa sobre todo desde allá). */
+export const todayISO = () => new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+export async function getCinemaListings(region: string) {
+  const language = langFor(region);
+  const [genres, nowRaw, upRaw] = await Promise.all([
+    genreMap(language),
+    listPages("/movie/now_playing", region, language, 2),
+    listPages("/movie/upcoming", region, language, 3),
+  ]);
+  const today = todayISO();
+  const nowIds = new Set(nowRaw.map((m: any) => m.id));
+  const [nowFilms, upFilms] = await Promise.all([
+    withDates(nowRaw, region, genres),
+    withDates(upRaw.filter((m: any) => !nowIds.has(m.id)), region, genres),
+  ]);
+  // Lo que TMDB lista "en cartelera" pero aún no se estrena en el país pasa a próximos estrenos.
+  const inTheaters = nowFilms.filter((f) => !f.date || f.date <= today);
+  const upcoming = [...nowFilms.filter((f) => f.date && f.date > today), ...upFilms.filter((f) => f.date && f.date > today)]
+    .sort((a, b) => a.date!.localeCompare(b.date!));
+  return { inTheaters, upcoming, today };
+}
