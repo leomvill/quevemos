@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Poster from "./Poster";
 
@@ -17,36 +17,69 @@ export type CountryData = {
   films: Slim[];
 };
 
-/** Geografía cinematográfica: los países de tu watchlist, y al tocar uno, su cine. */
+type World = { w: number; h: number; paths: Record<string, string> };
+
+/** Geografía cinematográfica: un mapa donde los países con más películas se pintan más intensos; al tocar uno, su cine. */
 export default function CountryExplorer({ countries }: { countries: CountryData[] }) {
   const [code, setCode] = useState(countries[0]?.code);
-  const [all, setAll] = useState(false);
+  const [world, setWorld] = useState<World | null>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    fetch("/world.json").then((r) => r.json()).then(setWorld).catch(() => setWorld(null));
+  }, []);
   const c = countries.find((x) => x.code === code) ?? countries[0];
+  const byCode = new Map(countries.map((x) => [x.code, x]));
   const max = countries[0]?.count ?? 1;
-  const shown = all ? countries : countries.slice(0, 12);
+  // escala logarítmica: si no, Estados Unidos opacaría a todos los demás
+  const level = (n: number) => Math.log(1 + n) / Math.log(1 + max);
+  const fill = (n: number) => `color-mix(in srgb, var(--accent) ${Math.round(18 + 82 * level(n))}%, var(--surface-2))`;
   return (
-    <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <div className="card p-3">
-        <ul className="space-y-0.5">
-          {shown.map((x) => (
-            <li key={x.code}>
-              <button type="button" onClick={() => setCode(x.code)}
-                className={`grid w-full grid-cols-[1.75rem_minmax(0,1fr)_2.5rem] items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition ${x.code === c.code ? "bg-accent/15 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg"}`}>
-                <span className="text-lg leading-none">{x.flag}</span>
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{x.name}</span>
-                  <span className="mt-1 block h-1 rounded-full bg-accent/70" style={{ width: `${Math.max(4, (x.count / max) * 100)}%` }} />
-                </span>
-                <span className="text-right tabular-nums">{x.count}</span>
+    <div className="space-y-4">
+      <div className="card overflow-hidden p-3 sm:p-4">
+        <div className="overflow-auto rounded-2xl" style={{ scrollbarWidth: "none" }}>
+          {world ? (
+            <svg viewBox={`0 0 ${world.w} ${world.h}`} style={{ width: `${zoom * 100}%` }} className="block max-w-none transition-[width] duration-300" role="img" aria-label="Mapa de los países de tu watchlist">
+              {Object.entries(world.paths).map(([k, d]) => {
+                const x = byCode.get(k);
+                const on = k === c?.code;
+                return (
+                  <path key={k} d={d} onClick={() => x && setCode(k)}
+                    fill={x ? fill(x.count) : "var(--surface-2)"}
+                    stroke={on ? "var(--fg)" : "var(--canvas)"} strokeWidth={on ? 1.6 : 0.5} strokeLinejoin="round"
+                    className={x ? "cursor-pointer transition-[fill,opacity] hover:opacity-80" : ""}>
+                    {x && <title>{`${x.name}: ${x.count} películas`}</title>}
+                  </path>
+                );
+              })}
+            </svg>
+          ) : (
+            <div className="aspect-[1000/438] animate-pulse rounded-2xl bg-surface-2" />
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+          <div className="flex items-center gap-2">
+            <span>Menos</span>
+            <span className="h-2 w-28 rounded-full" style={{ background: `linear-gradient(90deg, ${fill(0)}, ${fill(max)})` }} />
+            <span>Más películas</span>
+          </div>
+          <div className="flex gap-1">
+            {[1, 2, 3].map((z) => (
+              <button key={z} type="button" onClick={() => setZoom(z)}
+                className={`rounded-full px-2.5 py-1 font-semibold ${zoom === z ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted"}`}>
+                {z === 1 ? "Mundo" : `${z}×`}
               </button>
-            </li>
-          ))}
-        </ul>
-        {countries.length > 12 && (
-          <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 w-full rounded-xl py-1.5 text-sm text-accent">
-            {all ? "Ver menos" : `Ver los ${countries.length} países`}
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* atajo para países chicos, difíciles de tocar en el mapa */}
+      <div className="chip-row">
+        {countries.slice(0, 20).map((x) => (
+          <button key={x.code} type="button" onClick={() => setCode(x.code)} data-on={x.code === c?.code} className="chip">
+            {x.flag} {x.name} <span className="tabular-nums opacity-70">{x.count}</span>
           </button>
-        )}
+        ))}
       </div>
 
       {c && (
