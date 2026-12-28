@@ -50,25 +50,32 @@ export function parsePosterGrid(html: string): { films: LbFilm[]; hasNext: boole
   return { films, hasNext };
 }
 
-/** Foto de perfil pública de Letterboxd, o null si el usuario no tiene una propia. */
+/** Foto de perfil pública de Letterboxd, o null si el usuario no tiene una propia o no se pudo leer. */
 export async function fetchAvatar(username: string): Promise<string | null> {
+  const r = await inspectAvatar(username);
+  console.log(`[foto] @${username}: ${r.status} ${r.url ?? r.reason}`);
+  return r.url;
+}
+
+export async function inspectAvatar(username: string): Promise<{ status: number; url: string | null; reason?: string; candidates?: string[] }> {
   try {
-    const res = await fetch(`${LB}/${encodeURIComponent(username)}/`, {
-      headers: { "user-agent": UA, accept: "text/html" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) return null;
+    const res = await get(`${LB}/${encodeURIComponent(username)}/`);
+    if (!res.ok) return { status: res.status, url: null, reason: "la página de perfil no respondió" };
     const $ = cheerio.load(await res.text());
-    const src =
-      $(".profile-avatar img, .profile-header .avatar img").first().attr("src") ||
-      $('meta[property="og:image"]').attr("content") ||
-      "";
-    if (!/^https:\/\/[a-z0-9.-]*ltrbxd\.com\//.test(src) || /\/static\/|avatar\/default|empty-avatar/i.test(src)) return null;
+    const candidates = [
+      $(".profile-avatar img").first().attr("src"),
+      $(".profile-avatar img").first().attr("srcset")?.split(/\s+/)[0],
+      $("img.avatar, .avatar img").first().attr("src"),
+      $('meta[property="og:image"]').attr("content"),
+      $('meta[name="twitter:image"]').attr("content"),
+    ].filter((x): x is string => Boolean(x));
+    const own = candidates.find((src) => /ltrbxd\.com\/.*avatar\/upload\//i.test(src));
+    if (!own) return { status: res.status, url: null, reason: "sin foto propia", candidates };
     // pide la versión grande si viene recortada a un tamaño chico
-    return src.replace(/-0-\d+-0-\d+-crop/, "-0-220-0-220-crop");
-  } catch {
-    return null;
+    const url = own.replace(/^\/\//, "https://").replace(/-0-\d+-0-\d+-crop/, "-0-220-0-220-crop");
+    return { status: res.status, url, candidates };
+  } catch (e: any) {
+    return { status: 0, url: null, reason: String(e?.message ?? e) };
   }
 }
 
