@@ -4,6 +4,7 @@ import SyncStatus from "./SyncStatus";
 import NavLinks, { MobileTabBar } from "./NavLinks";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
+import BackButton from "./BackButton";
 
 export default async function Header() {
   const user = await getCurrentUser();
@@ -12,6 +13,7 @@ export default async function Header() {
     <>
       <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
         <div className="glass mx-auto flex max-w-7xl items-center gap-3 rounded-full py-2 pl-3 pr-2 sm:pl-4 sm:gap-6">
+          {user && <BackButton />}
           <Link href="/" className="flex items-center gap-2 font-display text-xl tracking-tight sm:text-2xl" aria-label="Qué vemos, inicio">
             <Logo size={34} className="-my-1 shrink-0" />
             <span>qué<span className="bg-gradient-to-r from-accent to-accent-2 bg-clip-text text-transparent">·</span>vemos</span>
