@@ -16,11 +16,15 @@ export { AWARD_FAMILIES, awardEmoji } from "./awardFamilies";
 export async function fetchAwards(tmdbIds: number[], timeoutMs = 12000): Promise<Map<number, Award[]>> {
   const out = new Map<number, Award[]>(tmdbIds.map((id) => [id, []]));
   if (!tmdbIds.length) return out;
+  // El orden importa: sin la pista "optimizer None", Wikidata empezaba por TODOS los premios del mundo
+  // y tardaba más de 25 s. Así parte de las películas pedidas y responde en menos de un segundo.
   const query = `
-SELECT ?tmdb ?awardEn ?awardEs ?won WHERE {
+SELECT ?tmdb ?awardEn ?awardEs ?p WHERE {
+  hint:Query hint:optimizer "None" .
   VALUES ?tmdb { ${tmdbIds.map((id) => `"${Number(id)}"`).join(" ")} }
   ?film wdt:P4947 ?tmdb .
-  { ?film wdt:P166 ?award . BIND(true AS ?won) } UNION { ?film wdt:P1411 ?award . BIND(false AS ?won) }
+  VALUES ?p { wdt:P166 wdt:P1411 }
+  ?film ?p ?award .
   ?award rdfs:label ?awardEn . FILTER(LANG(?awardEn) = "en")
   OPTIONAL { ?award rdfs:label ?awardEs . FILTER(LANG(?awardEs) = "es") }
 }`;
@@ -47,7 +51,7 @@ SELECT ?tmdb ?awardEn ?awardEs ?won WHERE {
     if (!fam || !out.has(id)) continue;
     const list = out.get(id)!;
     const label = translateCategory(b.awardEs?.value || en, fam.family);
-    const won = b.won?.value === "true";
+    const won = String(b.p?.value ?? "").endsWith("/P166"); // P166 = premio recibido, P1411 = nominación
     const existing = list.find((a) => a.label === label);
     if (existing) existing.won ||= won; // si ganó, la nominación también aparece: nos quedamos con "ganó"
     else list.push({ family: fam.family, label, won });

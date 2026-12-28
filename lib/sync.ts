@@ -209,7 +209,7 @@ export async function enrichPending(userId: string, budgetMs = 8000) {
   // Premios: tandas chicas y con límite de tiempo. Si Wikidata tarda, la tanda se parte a la mitad;
   // si una sola película sigue fallando, se aparta (se reintenta en unos días) para no trabar al resto.
   let awardsError: string | undefined;
-  let awardsBatch = 12;
+  let awardsBatch = 30;
   let retrying = false;
   // Tras un fallo por lentitud se permite reintentar con tandas más chicas hasta los ~30 s (la función tiene 60).
   while (Date.now() - start < (retrying ? 30000 : budgetMs)) {
@@ -217,7 +217,7 @@ export async function enrichPending(userId: string, budgetMs = 8000) {
     if (!batch.length) break;
     const t0 = Date.now();
     try {
-      const awards = await fetchAwards(batch.map((f) => f.tmdbId!), 12000);
+      const awards = await fetchAwards(batch.map((f) => f.tmdbId!), 10000);
       await prisma.$transaction(
         batch.map((f) =>
           prisma.film.update({ where: { id: f.id }, data: { awards: awards.get(f.tmdbId!) ?? [], awardsAt: new Date() } }),
