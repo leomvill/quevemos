@@ -15,7 +15,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <h1 className="mb-5 font-display text-3xl tracking-tight sm:text-4xl">
         ¿Qué vemos hoy{user.name ? `, ${user.name.split(" ")[0]}` : ""}?
       </h1>
-      <Explorer films={films} initial={filtersFromParams(await searchParams)} hasServices={(user.services as unknown[]).length > 0} />
+      <Explorer films={films} initial={filtersFromParams(await searchParams)} hasServices={(user.services as unknown[]).length > 0}
+        serviceLogos={Object.fromEntries(((user.services as { name: string; logo: string }[]) ?? []).map((x) => [x.name, x.logo]))} />
     </>
   );
 }

@@ -80,6 +80,7 @@ export default async function Page({
         basePath={`/party/${party.id}`}
         party={{ members: active }}
         hasServices={(user.services as unknown[]).length > 0}
+        serviceLogos={Object.fromEntries(((user.services as { name: string; logo: string }[]) ?? []).map((x) => [x.name, x.logo]))}
         empty={
           <div className="card p-8 text-center text-muted">
             {isOwner ? "Juntando las películas… si tarda, toca “Actualizar”." : "Esta party aún no tiene películas."}

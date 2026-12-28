@@ -317,3 +317,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .spool-fade, .spool-sheet-in, .spool-spin, .spool-land { animation: none; }
 }
+
+/* Pie de vidrio dentro del póster: tus plataformas y, en una party, cuántos la tienen */
+.poster-foot {
+  position: absolute; left: 5px; right: 5px; bottom: 5px;
+  display: flex; align-items: center; gap: 4px; min-height: 22px;
+  padding: 3px 4px; border-radius: 999px;
+  background: rgb(16 17 22 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}

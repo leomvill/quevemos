@@ -69,10 +69,12 @@ type Props = {
   party?: { members: string[] };
   /** si el usuario ya eligió sus plataformas */
   hasServices?: boolean;
+  /** logo de cada una de tus plataformas, por nombre (para el pie de vidrio de los pósters) */
+  serviceLogos?: Record<string, string>;
   empty?: React.ReactNode;
 };
 
-export default function Explorer({ films, initial, basePath = "/", party, hasServices = false, empty }: Props) {
+export default function Explorer({ films, initial, basePath = "/", party, hasServices = false, serviceLogos = {}, empty }: Props) {
   const [f, setF] = useState<Filters>(initial);
   const [limit, setLimit] = useState(96);
   const [seed, setSeed] = useState(0);
@@ -352,18 +354,28 @@ export default function Explorer({ films, initial, basePath = "/", party, hasSer
 
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8">
         {filtered.slice(0, limit).map((m) => (
-          <div key={m.id} className="relative">
-            <Poster film={m} href={`/pelicula/${m.id}`} size="w185" />
-            <div className="pointer-events-none absolute bottom-1.5 left-1.5 flex gap-1">
-              {m.onMyServices.length > 0 && (
-                <span title={`En ${m.onMyServices.join(", ")}`}
-                  className="rounded-full border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">▶</span>
-              )}
-              {party && (m.owners?.length ?? 0) > 1 && (
-                <span title={m.owners!.map((o) => "@" + o).join(", ")}
-                  className="rounded-full accent-grad px-1.5 py-0.5 text-[10px] font-bold">
-                  {m.owners!.length === partySize ? "🤝" : `${m.owners!.length}/${partySize}`}
-                </span>
+          <div key={m.id}>
+            {/* el pie va dentro del póster, así no tapa el título */}
+            <div className="relative">
+              <Poster film={m} href={`/pelicula/${m.id}`} size="w185" />
+              {(m.onMyServices.length > 0 || party) && (
+                <div className="poster-foot pointer-events-none">
+                  {m.onMyServices.slice(0, 3).map((name) =>
+                    serviceLogos[name] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={name} src={`https://image.tmdb.org/t/p/w92${serviceLogos[name]}`} alt={name} title={`En ${name}`} className="h-4 w-4 rounded-[5px]" />
+                    ) : (
+                      <span key={name} title={`En ${name}`} className="grid h-4 w-4 place-items-center rounded-[5px] bg-white/25 text-[8px]">▶</span>
+                    ),
+                  )}
+                  {m.onMyServices.length > 3 && <span className="text-[9px] font-bold text-white/90">+{m.onMyServices.length - 3}</span>}
+                  {party && (
+                    <span title={(m.owners ?? []).map((o) => "@" + o).join(", ")}
+                      className={`ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-[9.5px] font-bold ${(m.owners?.length ?? 0) === partySize ? "accent-grad" : "text-white"}`}>
+                      👥 {(m.owners?.length ?? 0) === partySize ? "Todos" : `${m.owners?.length ?? 0}/${partySize}`}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
             <div className="mt-1.5 truncate px-0.5 text-xs font-medium text-muted" title={m.title}>{m.title}</div>
