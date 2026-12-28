@@ -247,17 +247,43 @@ async function withDates(raw: any[], region: string, genres: Map<number, string>
   return out;
 }
 
+async function discoverUpcoming(region: string, language: string, from: string, to: string, pages: number) {
+  const all = await Promise.all(
+    Array.from({ length: pages }, (_, i) =>
+      tmdb<any>("/discover/movie", {
+        params: {
+          region,
+          language,
+          page: i + 1,
+          with_release_type: "2|3",
+          "release_date.gte": from,
+          "release_date.lte": to,
+          sort_by: "popularity.desc",
+          include_adult: "false",
+        },
+        revalidate: 60 * 60 * 6,
+      }).catch(() => ({ results: [] })),
+    ),
+  );
+  return all.flatMap((r) => r.results ?? []);
+}
+
 /** Hoy en la zona horaria de México (la app la usa sobre todo desde allá). */
 export const todayISO = () => new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 export async function getCinemaListings(region: string) {
   const language = langFor(region);
-  const [genres, nowRaw, upRaw] = await Promise.all([
+  const today = todayISO();
+  const until = new Date(Date.now() + 200 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [genres, nowRaw, upRaw, laterRaw] = await Promise.all([
     genreMap(language),
     listPages("/movie/now_playing", region, language, 2),
-    listPages("/movie/upcoming", region, language, 3),
+    listPages("/movie/upcoming", region, language, 2),
+    // "upcoming" solo cubre unas semanas: se suman los estrenos en cines del país de los próximos ~6 meses
+    discoverUpcoming(region, language, today, until, 3),
   ]);
-  const today = todayISO();
+  const upSeen = new Set(upRaw.map((m: any) => m.id));
+  for (const m of laterRaw) if (!upSeen.has(m.id)) upSeen.add(m.id) && upRaw.push(m);
   const nowIds = new Set(nowRaw.map((m: any) => m.id));
   const [nowFilms, upFilms] = await Promise.all([
     withDates(nowRaw, region, genres),
