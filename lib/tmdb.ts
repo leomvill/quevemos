@@ -295,3 +295,59 @@ export async function getCinemaListings(region: string) {
     .sort((a, b) => a.date!.localeCompare(b.date!));
   return { inTheaters, upcoming, today };
 }
+
+// ---------- Cartelera de tu watchlist ----------
+
+/** Fechas de estreno en cines: la del país y la más temprana del mundo (para saber si ya salió en otro lado). */
+async function releaseInfo(tmdbId: number, region: string) {
+  try {
+    const r = await tmdb<any>(`/movie/${tmdbId}/release_dates`, { revalidate: 60 * 60 * 12 });
+    let local: string | null = null;
+    let world: string | null = null;
+    for (const c of r.results ?? [])
+      for (const d of c.release_dates ?? []) {
+        if (d.type !== 2 && d.type !== 3) continue;
+        const day = String(d.release_date).slice(0, 10);
+        if (!world || day < world) world = day;
+        if (c.iso_3166_1 === region && (!local || day < local)) local = day;
+      }
+    return { local, world };
+  } catch {
+    return { local: null, world: null };
+  }
+}
+
+export type WatchlistCinemaFilm = { tmdbId: number; date: string | null; world: string | null };
+
+const addDays = (iso: string, n: number) => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 864e5).toISOString().slice(0, 10);
+
+/**
+ * De las películas de tu watchlist, cuáles están en cines en tu país, cuáles se estrenan pronto (con fecha)
+ * y cuáles son nuevas pero todavía no tienen fecha en tu país.
+ */
+export async function getWatchlistCinema(films: { tmdbId: number | null; year: number | null }[], region: string) {
+  const today = todayISO();
+  const thisYear = Number(today.slice(0, 4));
+  // solo las recientes o futuras pueden estar en cartelera: así no se consulta toda la watchlist
+  const candidates = [...new Set(films.filter((f) => f.tmdbId && (!f.year || f.year >= thisYear - 1)).map((f) => f.tmdbId!))];
+  const nowPlaying = new Set(
+    (await listPages("/movie/now_playing", region, langFor(region), 3)).map((m: any) => m.id as number),
+  );
+  const info: WatchlistCinemaFilm[] = [];
+  for (let i = 0; i < candidates.length; i += 20) {
+    const part = candidates.slice(i, i + 20);
+    const res = await Promise.all(part.map((id) => releaseInfo(id, region)));
+    part.forEach((id, j) => info.push({ tmdbId: id, date: res[j].local, world: res[j].world }));
+  }
+  const inTheaters = info
+    .filter((f) => f.date && f.date <= today && (nowPlaying.has(f.tmdbId) || f.date >= addDays(today, -60)))
+    .sort((a, b) => b.date!.localeCompare(a.date!));
+  const upcoming = info.filter((f) => f.date && f.date > today).sort((a, b) => a.date!.localeCompare(b.date!));
+  // nuevas (en cines en algún país hace menos de ~8 meses, o aún sin estreno) pero sin fecha en tu país
+  // (las que nunca tuvieron estreno en cines, como muchas de plataformas, solo cuentan si son de este año o futuras)
+  const yearOf = new Map(films.filter((f) => f.tmdbId).map((f) => [f.tmdbId!, f.year]));
+  const noDate = info.filter(
+    (f) => !f.date && (f.world ? f.world >= addDays(today, -240) : (yearOf.get(f.tmdbId) ?? thisYear) >= thisYear),
+  );
+  return { today, inTheaters, upcoming, noDate };
+}

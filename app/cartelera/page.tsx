@@ -1,7 +1,10 @@
 import { Suspense } from "react";
-import { getCurrentUser } from "@/lib/auth";
-import { getUserFilms } from "@/lib/films";
-import { getCinemaListings, tmdbConfigured, type CinemaFilm } from "@/lib/tmdb";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { requireUser } from "@/lib/auth";
+import { getUserFilms, type FilmCard } from "@/lib/films";
+import { getCinemaListings, getWatchlistCinema, tmdbConfigured, type CinemaFilm } from "@/lib/tmdb";
+import { icalToken } from "@/lib/ical";
 import Poster from "@/components/Poster";
 import FilmLoader from "@/components/FilmLoader";
 
@@ -21,25 +24,143 @@ const fmtDay = (iso: string) =>
 const fmtMonth = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ pais?: string }> }) {
-  const user = await getCurrentUser();
-  const { pais } = await searchParams;
-  const region = (pais || user?.region || "MX").toUpperCase().slice(0, 2);
+type User = Awaited<ReturnType<typeof requireUser>>;
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ pais?: string; vista?: string }> }) {
+  const user = await requireUser();
+  const { pais, vista } = await searchParams;
+  const region = (pais || user.region || "MX").toUpperCase().slice(0, 2);
+  const all = vista === "todo";
   return (
     <div>
       <h1 className="font-display text-3xl tracking-tight sm:text-4xl">Cartelera</h1>
       <p className="mt-2 max-w-2xl text-muted">
-        Lo que está en cines en {regionName(region)} y lo que viene, con su fecha de estreno.
-        {user ? " Las que ya tienes en tu watchlist llevan una marca." : ""}
+        {all
+          ? `Todo lo que está en cines en ${regionName(region)} y lo que viene, con su fecha de estreno.`
+          : `Las películas de tu watchlist que están en cines en ${regionName(region)} o que se van a estrenar, con la fecha en que llegan.`}
       </p>
-      <Suspense fallback={<FilmLoader label="Revisando la cartelera…" />}>
-        <Listings region={region} user={user} />
+      <nav className="glass mt-6 inline-flex max-w-full gap-1 rounded-full p-1">
+        {[
+          { href: "/cartelera", label: "Mi watchlist", on: !all },
+          { href: "/cartelera?vista=todo", label: "Toda la cartelera", on: all },
+        ].map((t) => (
+          <Link key={t.href} href={t.href} scroll={false}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+              t.on
+                ? "bg-gradient-to-r from-[#1f78b4] via-[#0d5b8c] to-[#76578b] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"
+                : "text-muted hover:text-fg"
+            }`}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      <Suspense key={all ? "todo" : "mia"} fallback={<FilmLoader label="Revisando la cartelera…" />}>
+        {all ? <Listings region={region} user={user} /> : <MyListings region={region} user={user} />}
       </Suspense>
     </div>
   );
 }
 
-async function Listings({ region, user }: { region: string; user: Awaited<ReturnType<typeof getCurrentUser>> }) {
+async function MyListings({ region, user }: { region: string; user: User }) {
+  if (!tmdbConfigured()) return <p className="mt-8 text-muted">TMDB no está configurado en el servidor.</p>;
+  const films = await getUserFilms(user);
+  let data: Awaited<ReturnType<typeof getWatchlistCinema>>;
+  try {
+    data = await getWatchlistCinema(films, region);
+  } catch (e: any) {
+    return <p className="card mt-8 p-6 text-muted">No pude revisar la cartelera ahora ({String(e.message ?? e)}). Intenta en un rato.</p>;
+  }
+  const byTmdb = new Map(films.filter((f) => f.tmdbId).map((f) => [f.tmdbId!, f]));
+  const pick = (xs: { tmdbId: number; date: string | null }[]) =>
+    xs.map((x) => ({ film: byTmdb.get(x.tmdbId)!, date: x.date })).filter((x) => x.film);
+  const now = pick(data.inTheaters);
+  const soon = pick(data.upcoming);
+  const noDate = pick(data.noDate);
+  const months = new Map<string, typeof soon>();
+  for (const x of soon) months.set(x.date!.slice(0, 7), [...(months.get(x.date!.slice(0, 7)) ?? []), x]);
+
+  const h = await headers();
+  const host = h.get("x-forwarded-host") || h.get("host") || "quevemos-sage.vercel.app";
+  const feed = `${host}/api/cartelera/ical?u=${encodeURIComponent(user.id)}&t=${icalToken(user.id)}`;
+
+  return (
+    <div className="mt-8 space-y-14">
+      <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="flex-1">
+          <p className="font-display text-lg">📅 Estrenos en tu calendario</p>
+          <p className="text-sm text-muted">
+            Cada película aparece el día que llega a cines en {regionName(region)}. Si te suscribes, se actualiza sola cuando
+            agregas películas a tu watchlist o cambia una fecha.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href={`webcal://${feed}`} className="btn px-4 py-2 text-sm">Suscribirme (iPhone, Mac, Outlook)</a>
+          <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${feed}`)}`} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-2 text-sm">Google Calendar</a>
+          <a href="/api/cartelera/ical" className="btn-ghost px-4 py-2 text-sm">Descargar .ics</a>
+        </div>
+      </div>
+
+      <section>
+        <h2 className="mb-4 font-display text-2xl">🎬 En cines ahora <span className="text-base text-muted">{now.length}</span></h2>
+        {now.length ? (
+          <MyGrid items={now} label={(d) => `Desde ${fmtDay(d)}`} />
+        ) : (
+          <p className="text-muted">Ninguna película de tu watchlist está en cines en {regionName(region)} ahora mismo.</p>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-1 font-display text-2xl">🗓️ Próximos estrenos <span className="text-base text-muted">{soon.length}</span></h2>
+        <p className="mb-6 text-sm text-muted">Fecha de llegada a cines de {regionName(region)} según TMDB; puede moverse. Toca 📅 para agregar solo esa.</p>
+        {months.size ? (
+          <div className="space-y-10">
+            {[...months.entries()].map(([k, items]) => (
+              <div key={k}>
+                <h3 className="label">{fmtMonth(`${k}-01`)}</h3>
+                <MyGrid items={items} label={(d) => fmtDay(d)} calendar />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted">Ninguna película de tu watchlist tiene fecha de estreno anunciada en {regionName(region)}.</p>
+        )}
+      </section>
+
+      {noDate.length > 0 && (
+        <section>
+          <h2 className="mb-1 font-display text-2xl">⏳ Sin fecha en {regionName(region)} todavía <span className="text-base text-muted">{noDate.length}</span></h2>
+          <p className="mb-6 text-sm text-muted">Películas recientes o por estrenarse de tu watchlist que aún no tienen fecha en cines de tu país. Cuando la tengan, aparecen arriba y en tu calendario.</p>
+          <MyGrid items={noDate} label={() => ""} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function MyGrid({ items, label, calendar = false }: { items: { film: FilmCard; date: string | null }[]; label: (d: string) => string; calendar?: boolean }) {
+  return (
+    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8">
+      {items.map(({ film, date }) => (
+        <div key={film.id}>
+          <Poster film={film} href={`/pelicula/${film.id}`} size="w185" />
+          <div className="mt-1.5 px-0.5">
+            <div className="truncate text-xs font-medium" title={film.title}>{film.title}</div>
+            {date && label(date) && (
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-semibold text-accent">{label(date)}</span>
+                {calendar && film.tmdbId && (
+                  <a href={`/api/cartelera/ical?id=${film.tmdbId}`} title="Agregar este estreno a tu calendario" className="text-sm leading-none">📅</a>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function Listings({ region, user }: { region: string; user: User }) {
   if (!tmdbConfigured()) return <p className="mt-8 text-muted">TMDB no está configurado en el servidor.</p>;
   let data: Awaited<ReturnType<typeof getCinemaListings>>;
   try {
@@ -48,7 +169,7 @@ async function Listings({ region, user }: { region: string; user: Awaited<Return
     return <p className="card mt-8 p-6 text-muted">No pude leer la cartelera ahora ({String(e.message ?? e)}). Intenta en un rato.</p>;
   }
   const mine = new Set<number>();
-  if (user) for (const f of await getUserFilms(user)) if (f.tmdbId) mine.add(f.tmdbId);
+  for (const f of await getUserFilms(user)) if (f.tmdbId) mine.add(f.tmdbId);
 
   // próximos estrenos agrupados por mes
   const months = new Map<string, CinemaFilm[]>();
