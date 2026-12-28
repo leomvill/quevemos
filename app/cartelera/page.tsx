@@ -9,7 +9,7 @@ import CopyLink from "@/components/CopyLink";
 import Poster from "@/components/Poster";
 import FilmLoader from "@/components/FilmLoader";
 
-export const metadata = { title: "Cartelera — Qué vemos" };
+export const metadata = { title: "Cartelera — Spool" };
 
 const REGION_FIX: Record<string, string> = { MX: "México", EC: "Ecuador", ES: "España", US: "Estados Unidos" };
 const regionName = (c: string) => {
@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           ? `Todo lo que está en cines en ${regionName(region)} y lo que viene, con su fecha de estreno.`
           : `Las películas de tu watchlist que están en cines en ${regionName(region)} o que se van a estrenar, con la fecha en que llegan.`}
       </p>
-      <nav className="glass mt-6 inline-flex max-w-full gap-1 rounded-full p-1">
+      <nav className="mt-6 inline-flex bg-surface ring-1 ring-line max-w-full gap-1 rounded-full p-1">
         {[
           { href: "/cartelera", label: "Mi watchlist", on: !all },
           { href: "/cartelera?vista=todo", label: "Toda la cartelera", on: all },
@@ -48,7 +48,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           <Link key={t.href} href={t.href} scroll={false}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
               t.on
-                ? "bg-gradient-to-r from-[#1f78b4] via-[#0d5b8c] to-[#76578b] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"
+                ? "bg-accent text-accent-ink"
                 : "text-muted hover:text-fg"
             }`}>
             {t.label}
@@ -231,7 +231,7 @@ function Grid({ films, mine, showDate }: { films: CinemaFilm[]; mine: Set<number
             <Poster film={{ title: f.title, year: f.date ? Number(f.date.slice(0, 4)) : null, posterPath: f.posterPath }} size="w185" />
           </a>
           {mine.has(f.tmdbId) && (
-            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full border border-white/20 bg-gradient-to-r from-[#1f78b4] to-[#76578b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full accent-grad px-1.5 py-0.5 text-[10px] font-bold">
               ✓ En tu lista
             </span>
           )}

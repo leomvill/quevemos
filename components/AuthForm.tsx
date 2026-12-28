@@ -2,12 +2,14 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { login, register, type FormState } from "@/app/actions";
+import Logo from "./Logo";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : register, undefined);
   return (
     <form action={action} className="card mx-auto mt-10 max-w-md space-y-4 p-6">
-      <h1 className="font-display text-3xl">{mode === "login" ? "Entrar" : "Crear cuenta"}</h1>
+      <div className="flex justify-center pb-1"><Logo size={88} shine /></div>
+      <h1 className="text-center font-display text-3xl">{mode === "login" ? "Entrar a Spool" : "Crear cuenta en Spool"}</h1>
       {mode === "register" && (
         <div>
           <label className="label" htmlFor="name">Nombre</label>

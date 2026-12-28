@@ -30,7 +30,7 @@ export function buildIcal(name: string, events: IcalEvent[]) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Que vemos//Estrenos//ES",
+    "PRODID:-//Spool//Estrenos//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${esc(name)}`,

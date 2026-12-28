@@ -12,7 +12,7 @@ function Bars({ rows, href }: { rows: [string, number][]; href?: (k: string) => 
         const inner = (
           <div className="grid grid-cols-[6.5rem_1fr_2rem] sm:grid-cols-[8rem_1fr_2.5rem] items-center gap-3 text-sm">
             <span className="truncate text-muted">{k}</span>
-            <span className="h-2.5 rounded-full bg-gradient-to-r from-accent to-accent-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]" style={{ width: `${(v / max) * 100}%` }} />
+            <span className="h-2.5 rounded-full bg-gradient-to-r from-accent to-accent-2" style={{ width: `${(v / max) * 100}%` }} />
             <span className="text-right tabular-nums">{v}</span>
           </div>
         );

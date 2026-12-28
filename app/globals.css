@@ -1,71 +1,144 @@
 @import "tailwindcss";
 
-/* Tema por defecto (oscuro) y claro (sistema o elección manual) usando la paleta:
-   #07070D · #1A2740 · #0D5B8C · #BDDEF2 · #76578B */
+/* Spool: cinco temas. Cada uno cambia toda la app, incluido el color del logo (--logo-filter).
+   Sin tema elegido se usa Plata holográfica, o Claro si el teléfono está en modo claro. */
 :root,
-:root[data-theme="dark"] {
-  --canvas: #07070d;
-  --surface: #121b2d;
-  --surface-2: #1a2740;
-  --fg: #eaf3fa;
-  --muted: #8ea3b9;
-  --line: rgb(189 222 242 / 0.1);
-  --accent: #5aa9dc; /* #0D5B8C aclarado para contraste en fondo oscuro */
-  --accent-deep: #0d5b8c;
-  --accent-2: #9b7db1; /* #76578B aclarado */
-  --soft: #bddef2;
-  --ok: #6fd3b8;
-  --danger: #f2788a;
-  --glass: rgb(26 39 64 / 0.45);
-  --glass-strong: rgb(18 27 45 / 0.72);
-  --gloss: rgb(255 255 255 / 0.1);
-  --shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
-  --glow-1: rgb(13 91 140 / 0.35);
-  --glow-2: rgb(118 87 139 / 0.3);
+:root[data-theme="plata"] {
+  --canvas: #101116;
+  --surface: #1a1b22;
+  --surface-2: #23242d;
+  --fg: #f4f5fa;
+  --muted: #9aa0b0;
+  --line: rgb(255 255 255 / 0.09);
+  --accent: #c8d0dc;
+  --accent-2: #a99bce;
+  --accent-ink: #101116;
+  --soft: #a4b6d0;
+  --ok: #8fe3c6;
+  --danger: #ff8a9a;
+  --glass: rgb(26 27 34 / 0.55);
+  --glass-strong: rgb(26 27 34 / 0.82);
+  --gloss: rgb(255 255 255 / 0.12);
+  --shadow: 0 18px 40px -20px rgb(0 0 0 / 0.75);
+  --glow-1: rgb(169 155 206 / 0.16);
+  --glow-2: rgb(164 240 232 / 0.07);
+  --logo-filter: none;
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
-  --canvas: #f2f7fb;
+:root[data-theme="negro"] {
+  --canvas: #000000;
+  --surface: #121212;
+  --surface-2: #1c1c1e;
+  --fg: #ffffff;
+  --muted: #8e8e93;
+  --line: rgb(255 255 255 / 0.1);
+  --accent: #b9a8ff;
+  --accent-2: #ff9bd6;
+  --accent-ink: #0b0020;
+  --soft: #9be7ff;
+  --ok: #9bffd4;
+  --danger: #ff7a8a;
+  --glass: rgb(18 18 18 / 0.6);
+  --glass-strong: rgb(18 18 18 / 0.85);
+  --gloss: rgb(255 255 255 / 0.1);
+  --shadow: 0 18px 40px -20px rgb(0 0 0 / 0.9);
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --logo-filter: saturate(1.35);
+  color-scheme: dark;
+}
+
+:root[data-theme="acido"] {
+  --canvas: #10150b;
+  --surface: #1a2112;
+  --surface-2: #232c18;
+  --fg: #f2ffe0;
+  --muted: #9cab86;
+  --line: rgb(233 255 176 / 0.1);
+  --accent: #b6f23a;
+  --accent-2: #80a52b;
+  --accent-ink: #10150b;
+  --soft: #e9ffb0;
+  --ok: #b6f23a;
+  --danger: #ff8a7a;
+  --glass: rgb(26 33 18 / 0.6);
+  --glass-strong: rgb(26 33 18 / 0.85);
+  --gloss: rgb(255 255 255 / 0.1);
+  --shadow: 0 18px 40px -20px rgb(0 0 0 / 0.8);
+  --glow-1: rgb(182 242 58 / 0.1);
+  --glow-2: rgb(128 165 43 / 0.08);
+  --logo-filter: hue-rotate(210deg) saturate(2);
+  color-scheme: dark;
+}
+
+:root[data-theme="rojo"] {
+  --canvas: #140707;
+  --surface: #221010;
+  --surface-2: #2e1614;
+  --fg: #fff1e6;
+  --muted: #c0a090;
+  --line: rgb(255 211 154 / 0.1);
+  --accent: #ff8a3d;
+  --accent-2: #c4281f;
+  --accent-ink: #1e0603;
+  --soft: #ffd39a;
+  --ok: #ffd39a;
+  --danger: #ff6b6b;
+  --glass: rgb(34 16 16 / 0.6);
+  --glass-strong: rgb(34 16 16 / 0.85);
+  --gloss: rgb(255 255 255 / 0.1);
+  --shadow: 0 18px 40px -20px rgb(0 0 0 / 0.8);
+  --glow-1: rgb(196 40 31 / 0.16);
+  --glow-2: rgb(255 138 61 / 0.08);
+  --logo-filter: hue-rotate(135deg) saturate(2);
+  color-scheme: dark;
+}
+
+:root[data-theme="claro"] {
+  --canvas: #f5f5f7;
   --surface: #ffffff;
-  --surface-2: #e4eff7;
-  --fg: #0d1424;
-  --muted: #56677c;
-  --line: rgb(26 39 64 / 0.1);
-  --accent: #0d5b8c;
-  --accent-deep: #0d5b8c;
-  --accent-2: #76578b;
-  --soft: #bddef2;
+  --surface-2: #ebebf0;
+  --fg: #111114;
+  --muted: #6e6e73;
+  --line: rgb(0 0 0 / 0.08);
+  --accent: #6a5acd;
+  --accent-2: #c77fb6;
+  --accent-ink: #ffffff;
+  --soft: #a4b6d0;
   --ok: #1f8a70;
   --danger: #c4374d;
-  --glass: rgb(255 255 255 / 0.55);
-  --glass-strong: rgb(255 255 255 / 0.8);
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.85);
   --gloss: rgb(255 255 255 / 0.9);
-  --shadow: 0 18px 40px -20px rgb(26 39 64 / 0.35);
-  --glow-1: rgb(189 222 242 / 0.9);
-  --glow-2: rgb(118 87 139 / 0.18);
+  --shadow: 0 18px 40px -22px rgb(17 17 20 / 0.3);
+  --glow-1: rgb(169 155 206 / 0.22);
+  --glow-2: rgb(164 182 208 / 0.2);
+  --logo-filter: saturate(1.6) contrast(1.1);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --canvas: #f2f7fb;
+  :root:not([data-theme]) {
+    --canvas: #f5f5f7;
     --surface: #ffffff;
-    --surface-2: #e4eff7;
-    --fg: #0d1424;
-    --muted: #56677c;
-    --line: rgb(26 39 64 / 0.1);
-    --accent: #0d5b8c;
-    --accent-deep: #0d5b8c;
-    --accent-2: #76578b;
+    --surface-2: #ebebf0;
+    --fg: #111114;
+    --muted: #6e6e73;
+    --line: rgb(0 0 0 / 0.08);
+    --accent: #6a5acd;
+    --accent-2: #c77fb6;
+    --accent-ink: #ffffff;
+    --soft: #a4b6d0;
     --ok: #1f8a70;
     --danger: #c4374d;
-    --glass: rgb(255 255 255 / 0.55);
-    --glass-strong: rgb(255 255 255 / 0.8);
+    --glass: rgb(255 255 255 / 0.62);
+    --glass-strong: rgb(255 255 255 / 0.85);
     --gloss: rgb(255 255 255 / 0.9);
-    --shadow: 0 18px 40px -20px rgb(26 39 64 / 0.35);
-    --glow-1: rgb(189 222 242 / 0.9);
-    --glow-2: rgb(118 87 139 / 0.18);
+    --shadow: 0 18px 40px -22px rgb(17 17 20 / 0.3);
+    --glow-1: rgb(169 155 206 / 0.22);
+    --glow-2: rgb(164 182 208 / 0.2);
+    --logo-filter: saturate(1.6) contrast(1.1);
     color-scheme: light;
   }
 }
@@ -79,83 +152,83 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
+  --color-accent-ink: var(--accent-ink);
   --color-soft: var(--soft);
   --color-ok: var(--ok);
   --color-danger: var(--danger);
-  --font-display: var(--font-nunito), ui-rounded, system-ui, sans-serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
   background: var(--canvas);
   color: var(--fg);
-  transition: background-color 0.3s, color 0.3s;
+  transition: background-color 0.35s, color 0.35s;
 }
 body {
   font-family: var(--font-sans);
-  /* luces de fondo suaves: le dan profundidad al vidrio */
+  /* luces de fondo muy suaves; en Negro puro no hay ninguna */
   background:
     radial-gradient(60rem 40rem at 85% -10%, var(--glow-1), transparent 60%),
     radial-gradient(50rem 35rem at -10% 30%, var(--glow-2), transparent 60%);
   background-attachment: fixed;
 }
-::selection { background: var(--accent); color: white; }
+::selection { background: var(--accent); color: var(--accent-ink); }
 
-.font-display { font-weight: 800; letter-spacing: -0.025em; }
+.font-display { font-weight: 800; letter-spacing: -0.035em; }
 
-/* Vidrio: menús, paneles, tarjetas */
+/* Vidrio translúcido: barra superior y burbuja de navegación */
 @utility glass {
   background: var(--glass);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
   border: 1px solid var(--line);
   box-shadow: inset 0 1px 0 var(--gloss), var(--shadow);
 }
 
 @layer components {
-  .card { @apply glass rounded-3xl; }
+  /* Tarjetas lisas, como las listas agrupadas de iPhone */
+  .card {
+    @apply rounded-3xl;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
 
-  /* Botón principal: gradiente azul→violeta con brillo superior */
   .btn {
-    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full px-5 py-2.5 font-semibold text-white transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
-    background: linear-gradient(135deg, #1f78b4 0%, #0d5b8c 45%, #76578b 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.45),
-      inset 0 -2px 6px rgb(7 7 13 / 0.25),
-      0 10px 24px -10px rgb(13 91 140 / 0.8);
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full px-5 py-2.5 font-semibold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -14px var(--accent);
   }
-  .btn::before {
-    content: "";
-    position: absolute;
-    inset: 1px 1px 50% 1px;
-    border-radius: 999px 999px 40% 40%;
-    background: linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.04));
-    pointer-events: none;
-  }
-  .btn:hover { filter: brightness(1.08) saturate(1.1); }
+  .btn:hover { filter: brightness(1.06); }
 
   .btn-ghost {
-    @apply glass inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 font-medium text-fg transition hover:border-accent/40 active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 font-medium text-fg transition hover:border-accent/50 active:scale-[0.97];
+    background: var(--surface-2);
+    border: 1px solid var(--line);
   }
 
   .chip {
-    @apply glass inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm text-muted transition hover:text-fg active:scale-[0.96];
-    box-shadow: inset 0 1px 0 var(--gloss);
+    @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm text-muted transition hover:text-fg active:scale-[0.96];
+    background: var(--surface);
+    border: 1px solid var(--line);
   }
   .chip[data-on="true"] {
-    @apply border-transparent text-white;
-    background: linear-gradient(135deg, #1f78b4, #0d5b8c 50%, #76578b);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 16px -8px rgb(13 91 140 / 0.9);
+    @apply border-transparent font-semibold;
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
   .input {
-    @apply glass w-full rounded-2xl px-4 py-2.5 text-fg outline-none transition placeholder:text-muted/70 focus:border-accent/60;
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+    @apply w-full rounded-2xl px-4 py-2.5 text-fg outline-none transition placeholder:text-muted/70 focus:border-accent/60;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
   }
   select.input {
     appearance: none;
     padding-right: 2.5rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238ea3b9' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa0b0' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 1rem center;
   }
@@ -167,32 +240,58 @@ body {
   .chip-row::-webkit-scrollbar { display: none; }
 
   .range { accent-color: var(--accent); }
+
+  /* Degradado del acento, para etiquetas y barras */
+  .accent-grad { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: var(--accent-ink); }
 }
 
-/* ---------- Logo y pantalla de carga ---------- */
-/* el talón del boleto se dobla por la línea punteada y vuelve */
-.qv-tear {
-  transform-box: view-box;
-  transform-origin: 44px 47px;
-  animation: qv-tear 1.6s ease-in-out infinite;
+/* ---------- Logo de Spool ---------- */
+.spool-logo { position: relative; display: inline-block; flex: none; }
+.spool-logo img { width: 100%; height: 100%; display: block; object-fit: contain; filter: var(--logo-filter); transition: filter 0.35s; }
+/* brillo que cruza la tira, recortado a la forma del logo */
+.spool-logo .shine {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: url(/spool.png) center / contain no-repeat;
+  mask: url(/spool.png) center / contain no-repeat;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.85) 48%, rgb(190 230 255 / 0.5) 52%, transparent 64%) 150% 0 / 250% 100% no-repeat;
+  mix-blend-mode: screen;
+  animation: spool-sweep 4.5s ease-in-out infinite;
 }
-@keyframes qv-tear {
-  0%, 30%, 100% { transform: translate(0, 0) rotate(0); }
-  55%, 80% { transform: translate(5px, 3px) rotate(12deg); }
+@keyframes spool-sweep {
+  0%, 35% { background-position: 150% 0; }
+  75%, 100% { background-position: -60% 0; }
 }
-
-/* parpadeo de proyector antiguo */
-.qv-flicker { animation: qv-flicker 2.4s steps(1, end) infinite; }
-@keyframes qv-flicker {
-  0%, 100% { opacity: 1; }
-  12% { opacity: 0.82; }
-  14% { opacity: 1; }
-  47% { opacity: 0.9; }
-  49% { opacity: 1; }
-  78% { opacity: 0.86; }
-  80% { opacity: 1; }
+.spool-logo .spark {
+  position: absolute; width: 12%; aspect-ratio: 1; margin: -6% 0 0 -6%; pointer-events: none;
+  background:
+    radial-gradient(circle, #fff 0 12%, transparent 13%),
+    linear-gradient(0deg, transparent 46%, #fff 50%, transparent 54%),
+    linear-gradient(90deg, transparent 46%, #fff 50%, transparent 54%);
+  border-radius: 50%; opacity: 0; filter: drop-shadow(0 0 3px #fff);
+  animation: spool-twinkle 4.8s ease-in-out infinite;
 }
+@keyframes spool-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); }
+  8% { opacity: 1; transform: scale(1) rotate(45deg); }
+  16% { opacity: 0; transform: scale(0.4) rotate(90deg); }
+}
+/* pantalla de carga: el logo respira mientras pasa el brillo */
+.spool-breathe { animation: spool-breathe 2.2s ease-in-out infinite; }
+@keyframes spool-breathe {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.06) rotate(-3deg); }
+}
+.spool-loader .shine { animation-duration: 1.6s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .qv-tear, .qv-flicker { animation: none; }
+  .spool-logo .shine, .spool-logo .spark, .spool-breathe { animation: none; opacity: 0; }
+  .spool-breathe { opacity: 1; }
+}
+
+/* Barra superior como en X: translúcida, pegada arriba, con una línea fina abajo */
+.topbar {
+  background: color-mix(in srgb, var(--canvas) 74%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--line);
 }

@@ -26,12 +26,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       <p className="mt-2 max-w-2xl text-muted">{tab.intro}</p>
 
       {/* selector de rol */}
-      <nav className="glass mt-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-full p-1" style={{ scrollbarWidth: "none" }}>
+      <nav className="mt-6 inline-flex bg-surface ring-1 ring-line max-w-full gap-1 overflow-x-auto rounded-full p-1" style={{ scrollbarWidth: "none" }}>
         {TABS.map((t) => (
           <Link key={t.id} href={`/creditos?rol=${t.id}`} scroll={false}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
               t.id === tab.id
-                ? "bg-gradient-to-r from-[#1f78b4] via-[#0d5b8c] to-[#76578b] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"
+                ? "bg-accent text-accent-ink"
                 : "text-muted hover:text-fg"
             }`}>
             {t.label}

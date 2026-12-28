@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { createSession, destroySession, requireUser } from "@/lib/auth";
 import { parseMembers } from "@/lib/party";
 import { listSlug } from "@/lib/letterboxd";
+import { AVATAR_ICONS, isTheme } from "@/lib/themes";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -96,6 +97,23 @@ export async function saveServices(services: unknown): Promise<FormState> {
   await prisma.user.update({ where: { id: user.id }, data: { services: parsed.data } });
   revalidatePath("/", "layout");
   return { ok: "Plataformas guardadas" };
+}
+
+/** Guarda el tema para que te siga en todos tus dispositivos. */
+export async function saveTheme(theme: string) {
+  const user = await requireUser();
+  if (!isTheme(theme)) return;
+  await prisma.user.update({ where: { id: user.id }, data: { theme } });
+}
+
+/** "letterboxd" usa tu foto de Letterboxd; si no, uno de los íconos. */
+export async function saveAvatar(choice: string): Promise<FormState> {
+  const user = await requireUser();
+  const ok = choice === "letterboxd" || (AVATAR_ICONS as readonly string[]).includes(choice);
+  if (!ok) return { error: "Opción inválida" };
+  await prisma.user.update({ where: { id: user.id }, data: { avatarIcon: choice } });
+  revalidatePath("/", "layout");
+  return { ok: "Listo" };
 }
 
 // ---------- Party ----------

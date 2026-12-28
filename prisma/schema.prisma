@@ -18,6 +18,12 @@ model User {
   lastSyncError      String?
   /// Plataformas que tiene el usuario: [{id, name, logo}] (ids de proveedor de TMDB)
   services           Json            @default("[]")
+  /// Foto de perfil de Letterboxd (se lee al sincronizar)
+  avatarUrl          String?
+  /// Ícono elegido para el perfil; "letterboxd" o vacío usa la foto de Letterboxd si existe
+  avatarIcon         String?
+  /// Tema de Spool: plata, negro, acido, rojo o claro
+  theme              String?
   createdAt          DateTime        @default(now())
   sessions           Session[]
   watchlist          WatchlistItem[]

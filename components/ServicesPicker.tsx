@@ -70,7 +70,7 @@ export default function ServicesPicker({ initial, region }: { initial: Service[]
               <img src={`${IMG}${p.logo}`} alt="" className="h-11 w-11 rounded-xl shadow" loading="lazy" />
               <span className="line-clamp-2 text-[11px] leading-tight">{p.name}</span>
               {on && (
-                <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-white">✓</span>
+                <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-ink">✓</span>
               )}
             </button>
           );

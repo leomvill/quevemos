@@ -96,7 +96,7 @@ export default function SyncStatus({ hasUsername, username, lastSyncedAt, lastEr
 
   if (!hasUsername)
     return (
-      <Link href="/perfil" className="glass flex h-9 items-center rounded-full px-3 text-xs text-accent">
+      <Link href="/perfil" className="flex h-9 items-center whitespace-nowrap rounded-full bg-surface-2 px-3 text-xs text-accent ring-1 ring-line">
         Vincula tu Letterboxd
       </Link>
     );
@@ -114,7 +114,7 @@ export default function SyncStatus({ hasUsername, username, lastSyncedAt, lastEr
         onClick={() => (state === "error" ? setOpen((v) => !v) : busy ? null : run(true))}
         aria-label={busy ? label : "Sincronizar con Letterboxd ahora"}
         title={state === "error" ? msg : `${label}. Toca para sincronizar ahora.`}
-        className={`glass flex h-9 items-center gap-2 rounded-full pl-2.5 pr-2.5 text-xs transition lg:pr-3.5 ${
+        className={`flex h-9 items-center bg-surface-2 ring-1 ring-line gap-2 rounded-full pl-2.5 pr-2.5 text-xs transition lg:pr-3.5 ${
           state === "error" ? "text-danger" : busy ? "text-accent" : "text-muted hover:text-fg"
         }`}
       >

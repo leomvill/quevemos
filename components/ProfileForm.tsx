@@ -69,7 +69,7 @@ export function CsvImport() {
         <em>Settings → Data → Export your data</em>, descomprime el ZIP y sube aquí <code>watchlist.csv</code>.
         Reemplaza tu watchlist actual en esta web.
       </p>
-      <input type="file" accept=".csv,text/csv" onChange={onChange} disabled={busy} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-1.5 file:font-semibold file:text-white" />
+      <input type="file" accept=".csv,text/csv" onChange={onChange} disabled={busy} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-1.5 file:font-semibold file:text-accent-ink" />
       {msg.error && <p className="text-sm text-danger">{msg.error}</p>}
       {msg.ok && <p className="text-sm text-ok">{msg.ok}</p>}
     </div>

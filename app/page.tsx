@@ -1,3 +1,4 @@
+import Logo from "@/components/Logo";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserFilms } from "@/lib/films";
@@ -22,7 +23,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 function Landing() {
   return (
     <div className="mx-auto max-w-4xl py-12">
-      <p className="label">Para tu watchlist de Letterboxd</p>
+      <Logo size={120} shine className="mb-6" />
+      <p className="label">Spool · para tu watchlist de Letterboxd</p>
       <h1 className="mt-2 font-display text-4xl leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
         Tienes 400 películas pendientes y <span className="bg-gradient-to-r from-accent via-soft to-accent-2 bg-clip-text text-transparent">una hora y media</span>.
       </h1>

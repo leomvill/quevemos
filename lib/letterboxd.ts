@@ -50,6 +50,28 @@ export function parsePosterGrid(html: string): { films: LbFilm[]; hasNext: boole
   return { films, hasNext };
 }
 
+/** Foto de perfil pública de Letterboxd, o null si el usuario no tiene una propia. */
+export async function fetchAvatar(username: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${LB}/${encodeURIComponent(username)}/`, {
+      headers: { "user-agent": UA, accept: "text/html" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const $ = cheerio.load(await res.text());
+    const src =
+      $(".profile-avatar img, .profile-header .avatar img").first().attr("src") ||
+      $('meta[property="og:image"]').attr("content") ||
+      "";
+    if (!/^https:\/\/[a-z0-9.-]*ltrbxd\.com\//.test(src) || /\/static\/|avatar\/default|empty-avatar/i.test(src)) return null;
+    // pide la versión grande si viene recortada a un tamaño chico
+    return src.replace(/-0-\d+-0-\d+-crop/, "-0-220-0-220-crop");
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchWatchlist(username: string, maxPages = 150): Promise<LbFilm[]> {
   return fetchGrid(username, "watchlist", maxPages, (user) => `No existe el usuario "${user}" en Letterboxd`);
 }

@@ -3,12 +3,12 @@ import Link from "next/link";
 export const posterUrl = (p: string | null | undefined, size = "w342") =>
   p ? `https://image.tmdb.org/t/p/${size}${p}` : null;
 
-// Respaldo cuando TMDB no tiene póster (o aún no se descargan los datos): degradado de la paleta según el título.
+// Respaldo cuando TMDB no tiene póster (o aún no se descargan los datos): degradado holográfico según el título.
 const FALLBACKS = [
-  ["#1a2740", "#0d5b8c"],
-  ["#1a2740", "#76578b"],
-  ["#0d5b8c", "#76578b"],
-  ["#07070d", "#1a2740"],
+  ["#2a2d3a", "#a4b6d0"],
+  ["#2a2d3a", "#a99bce"],
+  ["#3a3550", "#c77fb6"],
+  ["#1a1b22", "#5fb3aa"],
 ];
 const pickFallback = (t: string) => FALLBACKS[[...t].reduce((a, c) => a + c.charCodeAt(0), 0) % FALLBACKS.length];
 
@@ -29,7 +29,7 @@ export default function Poster({
   const [a, b] = pickFallback(film.title);
   const inner = (
     <div
-      className={`group relative aspect-[2/3] overflow-hidden rounded-2xl border border-line bg-surface-2 shadow-[0_14px_30px_-16px_rgb(0_0_0/0.6)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_40px_-18px_rgb(13_91_140/0.7)] ${className}`}
+      className={`group relative aspect-[2/3] overflow-hidden rounded-2xl border border-line bg-surface-2 shadow-[0_14px_30px_-16px_rgb(0_0_0/0.6)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_40px_-18px_rgb(0_0_0/0.75)] ${className}`}
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element

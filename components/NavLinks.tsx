@@ -15,31 +15,31 @@ const useActive = () => {
   return (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 };
 
+/** Pestañas bajo la barra superior (en pantallas grandes), subrayadas como en X. */
 export default function NavLinks() {
   const isOn = useActive();
   return (
-    <nav className="flex gap-1 text-sm">
+    <nav className="flex text-sm font-semibold">
       {LINKS.map((l) => (
         <Link key={l.href} href={l.href}
-          className={`rounded-full px-3.5 py-1.5 transition ${isOn(l.href)
-            ? "bg-accent/15 font-semibold text-fg shadow-[inset_0_1px_0_var(--gloss)]"
-            : "text-muted hover:text-fg"}`}>
+          className={`relative flex-1 py-3 text-center transition ${isOn(l.href) ? "text-fg" : "text-muted hover:text-fg"}`}>
           {l.label}
+          {isOn(l.href) && <span className="absolute bottom-0 left-1/2 h-[3px] w-12 -translate-x-1/2 rounded-full bg-accent" />}
         </Link>
       ))}
     </nav>
   );
 }
 
-/** Barra de pestañas flotante para móvil. */
+/** Barra de pestañas para móvil: una burbuja flotante y traslúcida que deja ver lo de atrás. */
 export function MobileTabBar() {
   const isOn = useActive();
   return (
-    <nav className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-around rounded-full px-2 py-1.5 md:hidden">
+    <nav className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-around rounded-full px-1.5 py-1.5 md:hidden">
       {LINKS.map((l) => (
         <Link key={l.href} href={l.href}
-          className={`flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition ${isOn(l.href) ? "bg-accent/15 text-accent" : "text-muted"}`}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          className={`flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-semibold transition ${isOn(l.href) ? "bg-accent/15 text-accent" : "text-muted"}`}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d={l.icon} />
           </svg>
           {l.label}

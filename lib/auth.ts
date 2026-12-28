@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "crypto";
@@ -28,7 +29,8 @@ async function setCookie(token: string, expiresAt: Date) {
   });
 }
 
-export async function getCurrentUser() {
+/** Una sola lectura por petición, aunque la pidan el layout, la barra superior y la página. */
+export const getCurrentUser = cache(async function getCurrentUser() {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const session = await prisma.session.findUnique({
@@ -51,7 +53,7 @@ export async function getCurrentUser() {
     }
   }
   return session.user;
-}
+});
 
 export async function requireUser() {
   const user = await getCurrentUser();

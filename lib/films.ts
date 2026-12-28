@@ -15,6 +15,7 @@ export type FilmCard = {
   year: number | null;
   runtime: number | null;
   posterPath: string | null;
+  backdropPath: string | null;
   genres: string[];
   moods: string[];
   countries: string[];
@@ -52,6 +53,7 @@ export function toCard(f: Film, position: number, viewer: Viewer, owners?: strin
     year: f.year,
     runtime: f.runtime,
     posterPath: f.posterPath,
+    backdropPath: f.backdropPath,
     genres: f.genres,
     moods: f.moods,
     countries: f.countries,

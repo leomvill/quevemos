@@ -27,13 +27,15 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
   return (
     <div>
       {film.backdropPath && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] overflow-hidden">
+        // Imagen grande de la película detrás de la ficha, que se funde con el fondo del tema
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[26rem] overflow-hidden sm:h-[34rem]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${IMG}/w1280${film.backdropPath}`} alt="" className="h-full w-full object-cover opacity-45 [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" />
+          <img src={`${IMG}/w1280${film.backdropPath}`} alt="" className="h-full w-full object-cover opacity-80" />
+          <div className="absolute inset-0 bg-gradient-to-b from-canvas/40 via-canvas/20 to-canvas" />
         </div>
       )}
-      <div className="relative grid grid-cols-1 gap-8 pt-6 md:grid-cols-[260px_minmax(0,1fr)] md:pt-24">
-        <div className="mx-auto w-48 sm:w-56 md:w-auto">
+      <div className={`relative grid grid-cols-1 gap-8 md:grid-cols-[260px_minmax(0,1fr)] md:pt-28 ${film.backdropPath ? "pt-40" : "pt-6"}`}>
+        <div className="mx-auto w-40 sm:w-56 md:w-auto">
           <Poster film={film} size="w500" />
         </div>
         <div>

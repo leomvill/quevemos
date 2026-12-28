@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
-import { fetchWatchlist, fetchList, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
+import { fetchAvatar, fetchWatchlist, fetchList, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
 import { getMovieMeta, getProvidersOnly, searchMovie, tmdbConfigured } from "./tmdb";
 import { fetchAwards } from "./awards";
 import type { Prisma } from "@prisma/client";
@@ -56,7 +56,11 @@ export async function syncFromLetterboxd(userId: string) {
       userId,
       films.map((f) => ({ key: f.slug, lbSlug: f.slug, title: f.title, year: f.year })),
     );
-    await prisma.user.update({ where: { id: userId }, data: { lastSyncedAt: new Date(), lastSyncError: null } });
+    const avatarUrl = await fetchAvatar(user.letterboxdUsername);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { lastSyncedAt: new Date(), lastSyncError: null, ...(avatarUrl ? { avatarUrl } : {}) },
+    });
     return { count };
   } catch (e: any) {
     await prisma.user.update({

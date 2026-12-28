@@ -352,7 +352,7 @@ export default function Explorer({ films, initial, basePath = "/", party, hasSer
               )}
               {party && (m.owners?.length ?? 0) > 1 && (
                 <span title={m.owners!.map((o) => "@" + o).join(", ")}
-                  className="rounded-full border border-white/20 bg-gradient-to-r from-[#1f78b4] to-[#76578b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  className="rounded-full accent-grad px-1.5 py-0.5 text-[10px] font-bold">
                   {m.owners!.length === partySize ? "🤝" : `${m.owners!.length}/${partySize}`}
                 </span>
               )}
@@ -402,7 +402,20 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div className="glass max-h-[88vh] w-full max-w-3xl overflow-auto rounded-t-[2rem] bg-[var(--glass-strong)] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
-        <p className="label">{films.length > 1 ? `Doble función · ${fmtRuntime(total)} en total` : "Esta noche toca…"}</p>
+        {films.length === 1 && films[0].backdropPath ? (
+          // Una sola película: imagen grande con el título encima, como en las apps de cine de autor
+          <div className="relative -mx-6 -mt-6 mb-5 aspect-[16/9] overflow-hidden sm:rounded-t-[2rem]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`https://image.tmdb.org/t/p/w1280${films[0].backdropPath}`} alt="" className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/80" />
+            <div className="absolute inset-x-5 bottom-4 text-white">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-80">Esta noche toca</p>
+              <p className="font-display text-3xl leading-tight sm:text-4xl">{films[0].title}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="label">{films.length > 1 ? `Doble función · ${fmtRuntime(total)} en total` : "Esta noche toca…"}</p>
+        )}
         <div className={`mt-3 grid gap-6 ${films.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {films.map((m, i) => (
             <div key={m.id} className={`flex gap-4 ${films.length > 1 ? "flex-row sm:flex-col" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left"}`}>

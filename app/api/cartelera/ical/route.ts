@@ -40,7 +40,7 @@ export async function GET(req: Request) {
     };
   });
   const single = only && events.length === 1;
-  return new Response(buildIcal("Estrenos de mi watchlist · Qué vemos", events), {
+  return new Response(buildIcal("Estrenos de mi watchlist · Spool", events), {
     headers: {
       "content-type": "text/calendar; charset=utf-8",
       "content-disposition": `${u ? "inline" : "attachment"}; filename="${single ? "estreno" : "estrenos-watchlist"}.ics"`,

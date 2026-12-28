@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { logout, retryFailed } from "@/app/actions";
 import { CsvImport, ProfileForm, SyncNowButton } from "@/components/ProfileForm";
 import ServicesPicker from "@/components/ServicesPicker";
+import ThemePicker from "@/components/ThemePicker";
+import AvatarPicker from "@/components/AvatarPicker";
 import type { Service } from "@/lib/films";
 
 export default async function Page() {
@@ -17,6 +19,8 @@ export default async function Page() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="font-display text-3xl tracking-tight sm:text-4xl">Tu cuenta</h1>
+      <AvatarPicker avatarUrl={user.avatarUrl} avatarIcon={user.avatarIcon} name={user.name} hasLetterboxd={Boolean(user.letterboxdUsername)} />
+      <ThemePicker initial={user.theme} />
       <ProfileForm name={user.name ?? ""} letterboxd={user.letterboxdUsername ?? ""} region={user.region} />
       <ServicesPicker initial={(user.services as Service[]) ?? []} region={user.region} />
 
