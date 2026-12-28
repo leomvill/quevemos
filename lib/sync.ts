@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
-import { fetchAvatar, fetchWatchlist, fetchList, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
+import { fetchWatchlistAndAvatar, fetchWatchlist, fetchList, fetchTmdbIdForSlug, type LbFilm } from "./letterboxd";
 import { getMovieMeta, getProvidersOnly, searchMovie, tmdbConfigured } from "./tmdb";
 import { fetchAwards } from "./awards";
 import type { Prisma } from "@prisma/client";
@@ -51,21 +51,21 @@ export async function syncFromLetterboxd(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!user.letterboxdUsername) throw new Error("Primero vincula tu usuario de Letterboxd en tu perfil.");
   try {
-    const films: LbFilm[] = await fetchWatchlist(user.letterboxdUsername);
+    const { films, avatar } = await fetchWatchlistAndAvatar(user.letterboxdUsername);
     const count = await replaceWatchlist(
       userId,
       films.map((f) => ({ key: f.slug, lbSlug: f.slug, title: f.title, year: f.year })),
     );
-    const avatarUrl = await fetchAvatar(user.letterboxdUsername);
+    // "" = ya se revisó y no tiene foto propia (así no se vuelve a sincronizar solo por eso)
     await prisma.user.update({
       where: { id: userId },
-      data: { lastSyncedAt: new Date(), lastSyncError: null, ...(avatarUrl ? { avatarUrl } : {}) },
+      data: { lastSyncedAt: new Date(), lastSyncError: null, avatarUrl: avatar ?? "" },
     });
     return { count };
   } catch (e: any) {
     await prisma.user.update({
       where: { id: userId },
-      data: { lastSyncedAt: new Date(), lastSyncError: String(e.message ?? e) },
+      data: { lastSyncedAt: new Date(), lastSyncError: String(e.message ?? e), ...(user.avatarUrl === null ? { avatarUrl: "" } : {}) },
     });
     throw e;
   }

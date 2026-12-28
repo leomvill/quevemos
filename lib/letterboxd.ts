@@ -50,33 +50,31 @@ export function parsePosterGrid(html: string): { films: LbFilm[]; hasNext: boole
   return { films, hasNext };
 }
 
-/** Foto de perfil pública de Letterboxd, o null si el usuario no tiene una propia o no se pudo leer. */
-export async function fetchAvatar(username: string): Promise<string | null> {
-  const r = await inspectAvatar(username);
-  console.log(`[foto] @${username}: ${r.status} ${r.url ?? r.reason}`);
-  return r.url;
+/**
+ * Foto de perfil de Letterboxd, leída de la propia página de la watchlist (la página de perfil la bloquea
+ * Letterboxd desde servidores). Devuelve null si el usuario no tiene una foto propia.
+ */
+export function parseAvatar(html: string, user: string): string | null {
+  const $ = cheerio.load(html);
+  let src: string | null = null;
+  $("img").each((_, el) => {
+    const s = $(el).attr("src") || "";
+    if (!/ltrbxd\.com\/resized\/avatar\//.test(s) || /default/i.test(s)) return;
+    const alt = ($(el).attr("alt") || "").toLowerCase();
+    if (!src || alt === user) src = s;
+    if (alt === user) return false;
+  });
+  // pide una versión más grande que la miniatura de 48 px
+  return src ? (src as string).replace(/-0-\d+-0-\d+-crop/, "-0-220-0-220-crop") : null;
 }
 
-export async function inspectAvatar(username: string): Promise<{ status: number; url: string | null; reason?: string; candidates?: string[] }> {
-  try {
-    const res = await get(`${LB}/${encodeURIComponent(username)}/`);
-    if (!res.ok) return { status: res.status, url: null, reason: "la página de perfil no respondió" };
-    const $ = cheerio.load(await res.text());
-    const candidates = [
-      $(".profile-avatar img").first().attr("src"),
-      $(".profile-avatar img").first().attr("srcset")?.split(/\s+/)[0],
-      $("img.avatar, .avatar img").first().attr("src"),
-      $('meta[property="og:image"]').attr("content"),
-      $('meta[name="twitter:image"]').attr("content"),
-    ].filter((x): x is string => Boolean(x));
-    const own = candidates.find((src) => /ltrbxd\.com\/.*avatar\/upload\//i.test(src));
-    if (!own) return { status: res.status, url: null, reason: "sin foto propia", candidates };
-    // pide la versión grande si viene recortada a un tamaño chico
-    const url = own.replace(/^\/\//, "https://").replace(/-0-\d+-0-\d+-crop/, "-0-220-0-220-crop");
-    return { status: res.status, url, candidates };
-  } catch (e: any) {
-    return { status: 0, url: null, reason: String(e?.message ?? e) };
-  }
+export async function fetchWatchlistAndAvatar(username: string, maxPages = 150) {
+  let avatar: string | null = null;
+  const films = await fetchGrid(username, "watchlist", maxPages, (user) => `No existe el usuario "${user}" en Letterboxd`, (html, user) => {
+    avatar = parseAvatar(html, user);
+  });
+  console.log(`[foto] @${username}: ${avatar ?? "sin foto propia"}`);
+  return { films, avatar: avatar as string | null };
 }
 
 export async function fetchWatchlist(username: string, maxPages = 150): Promise<LbFilm[]> {
@@ -101,7 +99,13 @@ export async function fetchList(username: string, slug: string, maxPages = 60): 
   return fetchGrid(username, `list/${slug}`, maxPages, (user) => `@${user} no tiene una lista pública llamada "${slug}"`);
 }
 
-async function fetchGrid(username: string, path: string, maxPages: number, notFound: (user: string) => string): Promise<LbFilm[]> {
+async function fetchGrid(
+  username: string,
+  path: string,
+  maxPages: number,
+  notFound: (user: string) => string,
+  onFirstPage?: (html: string, user: string) => void,
+): Promise<LbFilm[]> {
   const user = username.trim().toLowerCase().replace(/^@/, "");
   if (!/^[a-z0-9_]+$/.test(user)) throw new LetterboxdError(`Usuario de Letterboxd inválido: "${username}"`);
   const all: LbFilm[] = [];
@@ -118,6 +122,7 @@ async function fetchGrid(username: string, path: string, maxPages: number, notFo
     const html = await res.text();
     if (page === 1 && /watchlist is private|is private/i.test(html) && !/data-(film|item)-slug/.test(html))
       throw new LetterboxdError(`La watchlist de @${user} es privada (Letterboxd → Settings → Privacy).`);
+    if (page === 1) onFirstPage?.(html, user);
     const { films, hasNext } = parsePosterGrid(html);
     for (const f of films) if (!seen.has(f.slug)) (seen.add(f.slug), all.push(f));
     if (!films.length || !hasNext) break;

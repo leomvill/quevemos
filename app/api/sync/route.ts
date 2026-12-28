@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const { force } = await req.json().catch(() => ({ force: false }));
   if (!user.letterboxdUsername) return NextResponse.json({ status: "no-username" });
-  const stale = !user.lastSyncedAt || Date.now() - user.lastSyncedAt.getTime() > SYNC_INTERVAL_MS;
+  // avatarUrl null = aún no se ha leído la foto de Letterboxd: sincroniza una vez para traerla
+  const stale = !user.lastSyncedAt || Date.now() - user.lastSyncedAt.getTime() > SYNC_INTERVAL_MS || user.avatarUrl === null;
   if (!force && !stale) return NextResponse.json({ status: "fresh", lastSyncedAt: user.lastSyncedAt });
   try {
     const { count } = await syncFromLetterboxd(user.id);
