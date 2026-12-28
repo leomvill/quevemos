@@ -295,3 +295,25 @@ body {
   backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid var(--line);
 }
+
+/* ---------- Animaciones de Sorpréndeme y Doble función ---------- */
+.spool-fade { animation: spool-fade 0.22s ease-out both; }
+@keyframes spool-fade { from { opacity: 0; } }
+/* la ficha sube y se asienta con un pequeño rebote */
+.spool-sheet-in { animation: spool-sheet-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+@keyframes spool-sheet-in {
+  from { opacity: 0; transform: translateY(40px) scale(0.96); }
+}
+/* el logo gira mientras corre la ruleta */
+.spool-spin { animation: spool-spin 0.9s linear infinite; }
+@keyframes spool-spin { to { transform: rotate(360deg); } }
+/* el póster elegido cae con un golpe suave */
+.spool-land { animation: spool-land 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@keyframes spool-land {
+  0% { transform: scale(0.9); filter: brightness(1.6); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spool-fade, .spool-sheet-in, .spool-spin, .spool-land { animation: none; }
+}

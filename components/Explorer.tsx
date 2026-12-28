@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Logo from "./Logo";
 import Poster, { fmtRuntime } from "./Poster";
 import { MOODS } from "@/lib/moods";
 import type { FilmCard } from "@/lib/films";
@@ -130,8 +131,16 @@ export default function Explorer({ films, initial, basePath = "/", party, hasSer
   const pending = films.filter((m) => m.pending).length;
   const active = filtersToQuery({ ...f, sort: "watchlist" }) !== "";
 
+  // Antes de mostrar la elección, una ruleta de pósters corre unos instantes (sin ella si pediste menos movimiento)
+  const [rolling, setRolling] = useState<FilmCard[] | null>(null);
+  const reveal = (result: FilmCard[]) => {
+    setPick(null);
+    const calm = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm) setPick(result);
+    else setRolling(result);
+  };
   const surprise = () => {
-    if (filtered.length) setPick([filtered[Math.floor(Math.random() * filtered.length)]]);
+    if (filtered.length) reveal([filtered[Math.floor(Math.random() * filtered.length)]]);
   };
   const doubleFeature = () => {
     const budget = f.maxRuntime ?? 240;
@@ -140,7 +149,7 @@ export default function Explorer({ films, initial, basePath = "/", party, hasSer
       for (let j = i + 1; j < pool.length; j++)
         if (pool[i].runtime! + pool[j].runtime! <= budget && pool[i].id !== pool[j].id) {
           // la más corta primero, para empezar suave
-          setPick([pool[i], pool[j]].sort((a, b) => a.runtime! - b.runtime!));
+          reveal([pool[i], pool[j]].sort((a, b) => a.runtime! - b.runtime!));
           return;
         }
     alert(`No encontré dos películas que sumen menos de ${fmtRuntime(budget)} con estos filtros.`);
@@ -368,6 +377,13 @@ export default function Explorer({ films, initial, basePath = "/", party, hasSer
       )}
       {!filtered.length && <p className="py-10 text-center text-muted">Nada coincide. Prueba a quitar algún filtro.</p>}
 
+      {rolling && (
+        <Roller result={rolling} pool={filtered}
+          onDone={() => {
+            setPick(rolling);
+            setRolling(null);
+          }} />
+      )}
       {pick && <PickModal films={pick} onClose={() => setPick(null)} onAgain={pick.length === 1 ? surprise : doubleFeature} />}
     </div>
   );
@@ -392,6 +408,52 @@ function PersonSelect({ label, value, options, onChange }: {
   );
 }
 
+/** Ruleta de pósters: pasan rápido, se van frenando y caen en la elección. */
+function Roller({ result, pool, onDone }: { result: FilmCard[]; pool: FilmCard[]; onDone: () => void }) {
+  const slots = result.length;
+  const deck = useMemo(() => {
+    const withPoster = shuffle(pool.filter((m) => m.posterPath && !result.some((r) => r.id === m.id))).slice(0, 14);
+    return withPoster.length ? withPoster : result;
+  }, [pool, result]);
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    // pausas cada vez más largas: arranca rápido y frena, como una ruleta
+    const delays = [70, 70, 75, 80, 85, 95, 105, 120, 140, 165, 200, 250];
+    let i = 0;
+    let t: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (i >= delays.length) {
+        setDone(true);
+        t = setTimeout(onDone, 420);
+        return;
+      }
+      setStep((s) => s + 1);
+      t = setTimeout(tick, delays[i++]);
+    };
+    t = setTimeout(tick, 60);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const shown = (slot: number) => (done ? result[slot] : deck[(step + slot * 5) % deck.length]);
+  return (
+    <div className="spool-fade fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-black/60 backdrop-blur-md" role="status" aria-live="polite">
+      <Logo size={56} shine className={done ? "" : "spool-spin"} />
+      <div className="flex gap-3">
+        {Array.from({ length: slots }, (_, slot) => {
+          const m = shown(slot);
+          return (
+            <div key={slot} className={`w-32 sm:w-40 ${done ? "spool-land" : ""}`}>
+              <Poster film={m} size="w185" eager />
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-sm font-semibold text-white/85">{done ? "¡Esta!" : slots > 1 ? "Armando tu doble función…" : "Sorteando…"}</p>
+    </div>
+  );
+}
+
 function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: () => void; onAgain: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -402,11 +464,11 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
   // Una sola película con imagen grande: el título va sobre la imagen y no se repite el póster abajo
   const hero = films.length === 1 && Boolean(films[0].backdropPath);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <div className="glass max-h-[88vh] w-full max-w-3xl overflow-auto rounded-t-[2rem] bg-[var(--glass-strong)] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
+    <div className="spool-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+      <div className="spool-sheet-in glass max-h-[88vh] w-full max-w-3xl overflow-auto rounded-t-[2rem] bg-[var(--glass-strong)] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
         {hero ? (
           // Una sola película: imagen grande con el título encima, como en las apps de cine de autor
-          <div className="relative -mx-6 -mt-6 mb-5 aspect-[16/9] overflow-hidden sm:rounded-t-[2rem]">
+          <div className="relative -mx-6 -mt-6 mb-4 aspect-[16/9] overflow-hidden sm:rounded-t-[2rem]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`https://image.tmdb.org/t/p/w1280${films[0].backdropPath}`} alt="" className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/80" />
@@ -418,7 +480,7 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
         ) : (
           <p className="label">{films.length > 1 ? `Doble función · ${fmtRuntime(total)} en total` : "Esta noche toca…"}</p>
         )}
-        <div className={`mt-3 grid gap-6 ${films.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        <div className={`mt-2 grid gap-5 ${films.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {films.map((m, i) => (
             <div key={m.id} className={`flex gap-4 ${films.length > 1 ? "flex-row sm:flex-col" : hero ? "flex-col" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left"}`}>
               {!hero && (
@@ -429,18 +491,18 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
               <div>
                 {films.length > 1 && <p className="text-xs text-accent">{i === 0 ? "Primero" : "Después"}</p>}
                 {!hero && <h3 className="font-display text-2xl leading-tight sm:text-3xl">{m.title}</h3>}
-                <p className={hero ? "text-muted" : "mt-1 text-muted"}>
+                <p className={`text-sm text-muted ${hero ? "" : "mt-1"}`}>
                   {m.year} · {fmtRuntime(m.runtime)}
                   {m.voteAverage ? ` · ★ ${m.voteAverage.toFixed(1)}` : ""}
                 </p>
-                {m.directors.length > 0 && <p className="mt-3 text-sm">Dirección: {m.directors.map((d) => d.name).join(", ")}</p>}
+                {m.directors.length > 0 && <p className="mt-2 text-sm">Dirección: {m.directors.map((d) => d.name).join(", ")}</p>}
                 {m.cinematographers.length > 0 && (
                   <p className="text-sm text-muted">Fotografía: {m.cinematographers.map((d) => d.name).join(", ")}</p>
                 )}
-                <p className="mt-2 text-sm text-muted">{m.genres.join(" · ")}</p>
+                <p className="mt-1 text-sm text-muted">{m.genres.join(" · ")}</p>
                 <WhereToWatch filmId={m.id} compact={films.length > 1} left={hero} />
                 {m.owners && <p className="mt-1 text-sm text-muted">La tienen: {m.owners.map((o) => "@" + o).join(", ")}</p>}
-                <div className={`mt-4 flex flex-wrap gap-2 ${films.length > 1 || hero ? "" : "justify-center sm:justify-start"}`}>
+                <div className={`mt-3 flex flex-wrap gap-2 ${films.length > 1 || hero ? "" : "justify-center sm:justify-start"}`}>
                   <Link href={`/pelicula/${m.id}`} className="btn-ghost py-1.5 text-sm">Ficha</Link>
                   {m.lbSlug && (
                     <a href={`https://letterboxd.com/film/${m.lbSlug}/`} target="_blank" rel="noreferrer" className="btn-ghost py-1.5 text-sm">
@@ -452,7 +514,7 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
             </div>
           ))}
         </div>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-4 flex justify-end gap-2">
           <button className="btn-ghost" onClick={onClose}>Cerrar</button>
           <button className="btn" onClick={onAgain}>🎲 Otra</button>
         </div>
@@ -483,13 +545,13 @@ function WhereToWatch({ filmId, compact, left = false }: { filmId: number; compa
 
   if (failed) return null;
   if (!data)
-    return <p className="mt-3 text-sm text-muted">Buscando dónde verla…</p>;
+    return <p className="mt-2 text-sm text-muted">Buscando dónde verla…</p>;
   if (!data.offers.length)
-    return <p className="mt-3 text-sm text-muted">No aparece en plataformas de tu país ({data.region}).</p>;
+    return <p className="mt-2 text-sm text-muted">No aparece en plataformas de tu país ({data.region}).</p>;
   const shown = compact ? data.offers.slice(0, 4) : data.offers.slice(0, 8);
   return (
     <div className="mt-3">
-      <p className="label mb-1.5">Dónde verla</p>
+      <p className="label mb-1">Dónde verla</p>
       <div className={`flex flex-wrap gap-2 ${compact || left ? "" : "justify-center sm:justify-start"}`}>
         {shown.map((o) => (
           <a key={o.name} href={o.url} target="_blank" rel="noreferrer"
