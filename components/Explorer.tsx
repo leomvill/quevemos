@@ -399,10 +399,12 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const total = films.reduce((s, m) => s + (m.runtime ?? 0), 0);
+  // Una sola película con imagen grande: el título va sobre la imagen y no se repite el póster abajo
+  const hero = films.length === 1 && Boolean(films[0].backdropPath);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div className="glass max-h-[88vh] w-full max-w-3xl overflow-auto rounded-t-[2rem] bg-[var(--glass-strong)] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[2rem]" onClick={(e) => e.stopPropagation()}>
-        {films.length === 1 && films[0].backdropPath ? (
+        {hero ? (
           // Una sola película: imagen grande con el título encima, como en las apps de cine de autor
           <div className="relative -mx-6 -mt-6 mb-5 aspect-[16/9] overflow-hidden sm:rounded-t-[2rem]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -418,14 +420,16 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
         )}
         <div className={`mt-3 grid gap-6 ${films.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {films.map((m, i) => (
-            <div key={m.id} className={`flex gap-4 ${films.length > 1 ? "flex-row sm:flex-col" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left"}`}>
-              <div className={`shrink-0 ${films.length > 1 ? "w-24 sm:w-40" : "w-44 sm:w-56"}`}>
-                <Poster film={m} size="w342" eager />
-              </div>
+            <div key={m.id} className={`flex gap-4 ${films.length > 1 ? "flex-row sm:flex-col" : hero ? "flex-col" : "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left"}`}>
+              {!hero && (
+                <div className={`shrink-0 ${films.length > 1 ? "w-24 sm:w-40" : "w-44 sm:w-56"}`}>
+                  <Poster film={m} size="w342" eager />
+                </div>
+              )}
               <div>
                 {films.length > 1 && <p className="text-xs text-accent">{i === 0 ? "Primero" : "Después"}</p>}
-                <h3 className="font-display text-2xl leading-tight sm:text-3xl">{m.title}</h3>
-                <p className="mt-1 text-muted">
+                {!hero && <h3 className="font-display text-2xl leading-tight sm:text-3xl">{m.title}</h3>}
+                <p className={hero ? "text-muted" : "mt-1 text-muted"}>
                   {m.year} · {fmtRuntime(m.runtime)}
                   {m.voteAverage ? ` · ★ ${m.voteAverage.toFixed(1)}` : ""}
                 </p>
@@ -434,9 +438,9 @@ function PickModal({ films, onClose, onAgain }: { films: FilmCard[]; onClose: ()
                   <p className="text-sm text-muted">Fotografía: {m.cinematographers.map((d) => d.name).join(", ")}</p>
                 )}
                 <p className="mt-2 text-sm text-muted">{m.genres.join(" · ")}</p>
-                <WhereToWatch filmId={m.id} compact={films.length > 1} />
+                <WhereToWatch filmId={m.id} compact={films.length > 1} left={hero} />
                 {m.owners && <p className="mt-1 text-sm text-muted">La tienen: {m.owners.map((o) => "@" + o).join(", ")}</p>}
-                <div className={`mt-4 flex flex-wrap gap-2 ${films.length > 1 ? "" : "justify-center sm:justify-start"}`}>
+                <div className={`mt-4 flex flex-wrap gap-2 ${films.length > 1 || hero ? "" : "justify-center sm:justify-start"}`}>
                   <Link href={`/pelicula/${m.id}`} className="btn-ghost py-1.5 text-sm">Ficha</Link>
                   {m.lbSlug && (
                     <a href={`https://letterboxd.com/film/${m.lbSlug}/`} target="_blank" rel="noreferrer" className="btn-ghost py-1.5 text-sm">
@@ -461,7 +465,7 @@ type Offer = { name: string; logo: string; kind: "flatrate" | "rent" | "buy"; ur
 const KIND_LABEL = { flatrate: "Incluida", rent: "Renta", buy: "Compra" } as const;
 
 /** Plataformas donde ver la película en tu país, cada una con su enlace. */
-function WhereToWatch({ filmId, compact }: { filmId: number; compact: boolean }) {
+function WhereToWatch({ filmId, compact, left = false }: { filmId: number; compact: boolean; left?: boolean }) {
   const [data, setData] = useState<{ link: string | null; offers: Offer[]; region: string } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -486,7 +490,7 @@ function WhereToWatch({ filmId, compact }: { filmId: number; compact: boolean })
   return (
     <div className="mt-3">
       <p className="label mb-1.5">Dónde verla</p>
-      <div className={`flex flex-wrap gap-2 ${compact ? "" : "justify-center sm:justify-start"}`}>
+      <div className={`flex flex-wrap gap-2 ${compact || left ? "" : "justify-center sm:justify-start"}`}>
         {shown.map((o) => (
           <a key={o.name} href={o.url} target="_blank" rel="noreferrer"
             title={`Abrir ${o.name}${o.mine ? " (la tienes)" : ""}`}
