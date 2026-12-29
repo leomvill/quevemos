@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import { getCurrentUser } from "@/lib/auth";
-import { isTheme } from "@/lib/themes";
+import { THEME_IDS, isTheme } from "@/lib/themes";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["400", "500", "600", "700", "800"] });
 
@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 
 // Aplica el tema antes de pintar, para que no parpadee. El de tu cuenta manda; si no hay sesión, el de este dispositivo.
 // Los valores viejos de la versión anterior (claro/oscuro) pasan a Claro y Plata holográfica.
-const themeScript = `try{var d=document.documentElement,k="spool-theme",ok=["plata","negro","acido","rojo","claro"];if(d.dataset.theme){localStorage.setItem(k,d.dataset.theme)}else{var t=localStorage.getItem(k);if(!t){var o=localStorage.getItem("qv-theme");t=o==="light"?"claro":o==="dark"?"plata":null}if(ok.indexOf(t)>=0)d.dataset.theme=t}}catch(e){}`;
+const themeScript = `try{var d=document.documentElement,k="spool-theme",ok=${JSON.stringify(THEME_IDS)};if(d.dataset.theme){localStorage.setItem(k,d.dataset.theme)}else{var t=localStorage.getItem(k);if(!t){var o=localStorage.getItem("qv-theme");t=o==="light"?"claro":o==="dark"?"plata":null}if(ok.indexOf(t)>=0)d.dataset.theme=t}}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();

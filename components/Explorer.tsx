@@ -359,7 +359,7 @@ export default function Explorer({ films, initial, basePath = "/", party, hasSer
             <div className="relative">
               <Poster film={m} href={`/pelicula/${m.id}`} size="w185" />
               {(m.onMyServices.length > 0 || party) && (
-                <div className="poster-foot pointer-events-none">
+                <div className={`poster-foot pointer-events-none ${party ? "" : "fit"}`}>
                   {m.onMyServices.slice(0, 3).map((name) =>
                     serviceLogos[name] ? (
                       // eslint-disable-next-line @next/next/no-img-element

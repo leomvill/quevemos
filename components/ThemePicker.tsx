@@ -6,7 +6,7 @@ import Logo from "./Logo";
 
 export const THEME_KEY = "spool-theme";
 
-/** Elige el tema de Spool: cambia toda la app al instante, incluido el logo, y se guarda en tu cuenta. */
+/** Elige el tema de Spool: una cuadrícula compacta de muestras. Cambia toda la app al instante, logo incluido. */
 export default function ThemePicker({ initial }: { initial: string | null }) {
   const [current, setCurrent] = useState<ThemeId | null>(isTheme(initial) ? initial : null);
   const [, start] = useTransition();
@@ -22,30 +22,22 @@ export default function ThemePicker({ initial }: { initial: string | null }) {
     } catch {}
     start(() => saveTheme(id));
   };
+  const name = THEMES.find((t) => t.id === current)?.name ?? "Automático";
   return (
     <section className="card space-y-4 p-5">
-      <div>
+      <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-2xl">Tema</h2>
-        <p className="text-sm text-muted">Cambia toda la app, incluido el color del logo.</p>
+        <p className="text-sm text-muted">{name}</p>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-6 gap-2.5 sm:grid-cols-12">
         {THEMES.map((t) => {
           const on = current === t.id;
           return (
-            <button key={t.id} type="button" onClick={() => pick(t.id)} aria-pressed={on}
-              style={{ background: t.bg, color: t.ink, "--logo-filter": t.logoFilter } as CSSProperties}
-              className={`relative flex h-28 flex-col justify-between rounded-2xl p-3 text-left transition active:scale-[0.97] ${on ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]" : "ring-1 ring-black/10"}`}>
-              {/* --logo-filter en el botón hace que el logo de muestra tome los colores de ese tema */}
-              <Logo size={40} />
-              <span className="flex items-center justify-between gap-2">
-                <b className="text-xs font-bold">{t.name}</b>
-                <i className="h-5 w-5 shrink-0 rounded-full" style={{ background: t.swatch }} />
-              </span>
-              {on && (
-                <span className="absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full text-[11px] font-extrabold" style={{ background: t.accent, color: t.bg }}>
-                  ✓
-                </span>
-              )}
+            <button key={t.id} type="button" onClick={() => pick(t.id)} aria-pressed={on} title={t.name} aria-label={t.name}
+              style={{ background: t.bg, "--logo-filter": t.logoFilter } as CSSProperties}
+              className={`relative grid aspect-square place-items-center rounded-2xl transition active:scale-95 ${on ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]" : "ring-1 ring-black/15"}`}>
+              <Logo size={28} />
+              <i className="absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full" style={{ background: t.accent }} />
             </button>
           );
         })}
